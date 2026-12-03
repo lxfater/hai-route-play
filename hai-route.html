@@ -1,0 +1,298 @@
+<!doctype html>
+<html data-hai-loading lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海路 · 东海航簿</title>
+
+<link rel="modulepreload" href="./assets/main.60fea3dd07dffce7.mjs"><link rel="preload" as="fetch" href="./assets/charts-ui.10086e42727f4229.json" crossorigin><link rel="preload" as="fetch" href="./assets/fleet-catalog.31917e60bd39b197.json" crossorigin><link rel="preload" as="fetch" href="./assets/voyage-audio.2de5a153f5798b50.json" crossorigin><link rel="preload" as="image" href="./assets/ui-title-harbor.8f74c8b110d981fc.webp" media="(aspect-ratio > 4/5)" fetchpriority="high"><link rel="preload" as="image" href="./assets/ui-title-harbor-portrait.e8a1d48b9294055a.webp" media="(aspect-ratio <= 4/5)" fetchpriority="high"><link rel="preload" as="image" href="./assets/ui-harbor.3afa308ca98552a8.webp" media="not all and (max-width:640px) and (orientation:portrait)" fetchpriority="low"><link rel="preload" as="image" href="./assets/ui-harbor-portrait.00ca71f8ff7f7a8b.webp" media="(max-width:640px) and (orientation:portrait)" fetchpriority="low">
+<style>
+/* Critical styles only. This sheet must not depend on any downloaded game asset. */
+html[data-hai-loading],html[data-hai-loading] body{margin:0;overflow:hidden;background:#102935}
+.hai-loading[hidden],.hai-loading [hidden]{display:none!important}
+.hai-loading{
+  --wake:#82c0b1;--ivory:#f3dfb2;--brass:#c2995c;--water:#102935;--ink:#0a1b23;
+  position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;
+  box-sizing:border-box;padding:clamp(.7rem,4vw,2rem);color:var(--ivory);
+  background:radial-gradient(ellipse at 62% 22%,#214b50 0,transparent 62%),
+    repeating-linear-gradient(0deg,#b0ded010 0 1px,transparent 1px 3rem),
+    repeating-linear-gradient(90deg,#b0ded00d 0 1px,transparent 1px 3rem),var(--water);
+  font:15px/1.45 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+.hai-loading *{box-sizing:border-box}
+.hai-loading-card{
+  display:grid;grid-template-columns:minmax(7rem,11rem) minmax(0,1fr);
+  align-items:center;gap:clamp(1.15rem,4vw,2.6rem);width:min(100%,40rem);
+  padding:clamp(1.1rem,4vw,2.65rem);border:1px solid var(--brass);
+  background:#0a2029f0;box-shadow:inset 0 0 0 4px #c2995c24,0 1.2rem 4rem #06151bb0;
+}
+.hai-loading-dial{display:block;width:100%;height:auto;color:var(--brass)}
+.hai-loading-heading{margin:0;color:var(--ivory);font:750 clamp(1.72rem,5.5vw,2.85rem)/1.16 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.09em}
+.hai-loading-phase{margin:.66rem 0 .55rem;min-height:1.45em;color:#d3dcd0}
+.hai-loading-trackline{display:flex;align-items:center;gap:.62rem}
+.hai-loading-track{
+  appearance:none;width:100%;height:.65rem;border:1px solid #c2995c80;
+  border-radius:0;overflow:hidden;background:#122e39;color:var(--wake);
+}
+.hai-loading-track::-webkit-progress-bar{background:#122e39}
+.hai-loading-track::-webkit-progress-value{background:var(--wake)}
+.hai-loading-track::-moz-progress-bar{background:var(--wake)}
+.hai-loading-track:not([value]){background:#25474d}
+.hai-loading-count{min-width:3.05em;text-align:right;color:var(--ivory);font-variant-numeric:tabular-nums}
+.hai-loading-note{margin:.65rem 0 0;color:#aebfba;font-size:.78rem}
+.hai-loading-retry{
+  appearance:none;display:inline-flex;min-height:44px;align-items:center;margin-top:.75rem;
+  padding:.38rem .85rem;color:var(--ivory);background:#253942;border:1px solid var(--brass);
+  font:inherit;text-decoration:none;cursor:pointer;
+}
+.hai-loading-retry:focus-visible{outline:2px solid var(--wake);outline-offset:3px}
+@media(max-width:480px) and (min-height:420px){
+  .hai-loading-card{grid-template-columns:1fr;gap:.75rem;text-align:center;padding:1.1rem}
+  .hai-loading-dial{width:min(32vw,6rem);margin:auto}
+}
+@media(max-height:390px){
+  .hai-loading-card{grid-template-columns:minmax(4.1rem,6rem) minmax(0,1fr);padding:.78rem;gap:.7rem}
+  .hai-loading-heading{font-size:1.5rem}
+  .hai-loading-phase{margin:.38rem 0}
+}
+
+</style>
+</head>
+<body>
+<section id="hai-loading" class="hai-loading" aria-labelledby="hai-loading-heading">
+    <div class="hai-loading-card"><svg viewBox="0 0 144 144" class="hai-loading-dial" aria-hidden="true" fill="none">
+  <circle cx="72" cy="72" r="59" stroke="currentColor" opacity=".6"/><circle cx="72" cy="72" r="51" stroke="currentColor" stroke-dasharray="1 6"/>
+  <path d="M72 9v13m0 100v13M9 72h13m100 0h13M28 28l9 9m70 70 9 9m0-88-9 9m-70 70-9 9" stroke="currentColor"/>
+  <path d="m72 26 8 38 38 8-38 8-8 38-8-38-38-8 38-8z" fill="#c2995c" fill-opacity=".15" stroke="currentColor"/>
+  <path d="m72 30 8 50-8-8-8 8z" fill="#e9c88e"/><path d="m72 114-8-34 8-8 8 8z" fill="#82c0b1"/><circle cx="72" cy="72" r="4" fill="#0a2029" stroke="currentColor"/>
+  </svg><div>
+      <h1 class="hai-loading-heading" id="hai-loading-heading">整备船队</h1>
+      <p class="hai-loading-phase" role="status" data-hai-load-status>正在准备《海路》</p>
+      <div class="hai-loading-trackline"><progress class="hai-loading-track" max="100" aria-label="资源下载进度"></progress><span class="hai-loading-count" aria-hidden="true" data-hai-load-count>—</span></div>
+      <p class="hai-loading-note" data-hai-load-note>首次加载需要下载游戏资源。</p>
+      <a class="hai-loading-retry" data-hai-load-retry href="" hidden>重新加载</a>
+      <noscript><p>请启用 JavaScript 后重新加载。</p></noscript>
+    </div></div>
+  </section>
+<main inert class="game-screen" data-screen="title">
+  <section id="title-screen" class="title-screen" aria-labelledby="title-mark" hidden></section>
+  <div class="harbor-art" aria-hidden="true"></div>
+  <header class="game-header">
+    <a class="brand" href="#title" aria-label="返回开始画面"><h1>海路</h1><span>东海航簿</span></a>
+    <dl id="status-grid" aria-label="当前船队状态"></dl>
+    <div class="title-actions">
+      <span id="session-badge" class="session-badge" hidden>演示档</span>
+      <a id="switch-mode" class="edition" href="?demo=1#port">载入演示档</a>
+      <button type="button" data-act="reset">重开一局</button>
+      <button type="button" class="workspace-ledger-toggle" data-act="toggleWorkspaceLedger" aria-expanded="false" aria-controls="workspace-ledger">港情</button>
+    </div>
+  </header>
+  <div class="screen-track">
+    <div class="main-pane">
+      <p id="all-done" hidden>全部核心玩法已走通。</p>
+      <div id="banner" hidden></div>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <section id="pane" aria-labelledby="panel-title"></section>
+    </div>
+    <aside class="port-ledger" id="workspace-ledger" aria-label="当前港情与航海日志" tabindex="-1">
+      <section id="port-ledger"></section>
+      <section class="voyage-tip" aria-label="试玩提示"><strong>船长手记</strong><p id="tip"></p></section>
+      <details id="journal"><summary>航海日志</summary><ol id="log"></ol></details>
+    </aside>
+  </div>
+  <footer class="command-board">
+    <nav id="tabs" aria-label="可点击玩法清单"></nav>
+    <div class="command-meta"><span id="completion"></span><span id="save"></span></div>
+  </footer>
+</main>
+<dialog id="battle-screen" aria-labelledby="battle-title">
+  <header><strong id="battle-title">东海遭遇战</strong><span id="battle-status" role="status">正在进入 3D 海战…</span><button type="button" data-act="leaveBattle">脱离战斗</button></header>
+  <div id="battle-stage"></div>
+</dialog>
+<noscript>需要启用 JavaScript 才能试玩。</noscript>
+<script type="application/json" id="hai-load-manifest">{"scene":"main","entry":"./assets/main.60fea3dd07dffce7.mjs","packs":[{"url":"./assets/charts-ui.10086e42727f4229.json","bytes":204820},{"url":"./assets/fleet-catalog.31917e60bd39b197.json","bytes":2731},{"url":"./assets/voyage-audio.2de5a153f5798b50.json","bytes":753}],"totalBytes":208304}</script>
+  <script type="module">// Start the deployable build from same-origin, content-addressed resource packs.
+const config = JSON.parse(document.querySelector('#hai-load-manifest').textContent);
+const overlay = document.querySelector('#hai-loading');
+const status = overlay.querySelector('[data-hai-load-status]');
+const progress = overlay.querySelector('progress');
+const count = overlay.querySelector('[data-hai-load-count]');
+const retry = overlay.querySelector('[data-hai-load-retry]');
+retry.addEventListener('click',event=>{event.preventDefault();location.reload();});
+const graphics = config.scene !== 'main';
+const parentToken = new URL(location.href).searchParams.get('encounter');
+let lastPercent = -1;
+
+function notifyParent(phase, percent) {
+  if (graphics && parentToken && parent !== window) {
+    parent.postMessage({type:'battle-loading',encounter:parentToken,phase,percent}, location.origin);
+  }
+}
+
+function phase(key,text) {
+  status.textContent = text;
+  overlay.dataset.phase = key;
+  notifyParent(key,null);
+}
+
+function setProgress(received,total=config.totalBytes) {
+  const percent = Math.min(100,Math.floor(received / total * 100));
+  if (lastPercent === percent) return;
+  lastPercent = percent;
+  progress.value = percent;
+  count.textContent = percent + '%';
+  notifyParent('resources',percent);
+}
+
+function failure(error) {
+  console.error(error);
+  phase('error', error?.name==='HaiGraphicsError'
+    ? '当前浏览器无法启动 3D 画面。请使用支持 WebGPU 的浏览器。'
+    : '游戏资源未能加载。请检查网络后重试。');
+  overlay.querySelector('[data-hai-load-note]').hidden = true;
+  overlay.querySelector('.hai-loading-trackline').hidden = true;
+  retry.hidden = false;
+  retry.focus({preventScroll:true});
+}
+
+async function readPack(pack, addBytes, abort, binary=false) {
+  let timer;
+  const renew = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => abort.abort(),25000);
+  };
+  try {
+    renew();
+    const response = await fetch(new URL(pack.url,document.baseURI), {signal:abort.signal});
+    if (!response.ok || !response.body) throw new Error('Resource unavailable: '+response.status+' '+pack.url);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    const chunks = [];
+    let bytes = 0;
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      renew();
+      bytes += value.byteLength;
+      chunks.push(binary?value:decoder.decode(value,{stream:true}));
+      addBytes(value.byteLength);
+    }
+    if (bytes !== pack.bytes) throw new Error('Incomplete resource: '+pack.url);
+    if(binary){
+      const blob=new Blob(chunks);
+      const data=pack.encoding==='gzip'?
+        await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await blob.arrayBuffer();
+      if(pack.decodedBytes&&data.byteLength!==pack.decodedBytes)throw new Error('Invalid decompressed resource: '+pack.url);
+      return data;
+    }
+    chunks.push(decoder.decode());
+    return JSON.parse(chunks.join(''));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function graphicsDownloads(options){
+  const qs=new URLSearchParams(location.search), reefTrial=config.scene==='reef';
+  const select=combatFleetPlan(qs,{reefTrial,duelDefault:true,campaignEdition:true,framed:parent!==window,
+    fleetInfo:options.fleet,lookupTraffic:id=>Object.hasOwn(options.raiders,id)?options.raiders[id]:null});
+  const key=qs.get('guardian');
+  const reefId=reefTrial?(Object.hasOwn(options.guardians,key)?key:'shark'):null;
+  const {ships,zhenhai,needsBase}=requiredCombatModels(select,reefId);
+  const out=[];
+  const assign=(key,pack,kind)=>out.push({pack,apply:(data,bytes)=>{data[key]=kind?URL.createObjectURL(new Blob([bytes],{type:kind})):bytes;}});
+  if(needsBase)assign('SHIP_B64',options.base);
+  if(zhenhai){
+    assign('ORNAMENT_B64',options.zhenhai.ornaments);
+    assign('ZHENHAI_SKIN',options.zhenhai.skin);
+    assign('ZHENHAI_HEM',options.zhenhai.hem,'image/png');
+    assign('ZHENHAI_ALBEDO',options.zhenhai.albedo,'image/jpeg');
+  }
+  for(const id of ships){
+    out.push({pack:options.fleet[id],apply:(data,mesh)=>{data.BATTLE_FLEET[id].mesh=mesh;}});
+  }
+  for(const [key,{pack,mime}] of Object.entries(options.finishes)){
+    out.push({pack,apply:(data,bytes)=>{data.FLEET_FINISH[key]=URL.createObjectURL(new Blob([bytes],{type:mime}));}});
+  }
+  if(reefId){
+    const guardian=options.guardians[reefId];
+    const set=(data,key,value)=>{
+      const model=reefId==='shark'?(data.REEF_MONSTER??={}):(data.TREASURE_REEF_MODELS[reefId]??={});
+      model[key]=value;
+    };
+    for(const key of ['mesh','color']){
+      out.push({pack:guardian[key],apply:(data,bytes)=>set(data,key,bytes)});
+    }
+  }
+  if(out.some(({pack})=>!pack?.url))throw new Error('Incomplete combat resource manifest');
+  return out;
+}
+
+function waitForGraphics() {
+  let onReady,onError,timer;
+  const done = new Promise((resolve,reject)=>{
+    onReady = resolve;
+    onError = () => reject(new DOMException('Could not initialize WebGPU','HaiGraphicsError'));
+    window.addEventListener('hai-route-graphics-ready',onReady,{once:true});
+    window.addEventListener('hai-route-graphics-error',onError,{once:true});
+    timer = setTimeout(onError,60000);
+  });
+  // Also handles a failure before the code import settles.
+  void done.catch(()=>{});
+  return {done,dispose(){
+    clearTimeout(timer);
+    window.removeEventListener('hai-route-graphics-ready',onReady);
+    window.removeEventListener('hai-route-graphics-error',onError);
+  }};
+}
+
+async function start() {
+  if (graphics && !navigator.gpu) throw new DOMException('WebGPU is unavailable','HaiGraphicsError');
+  phase('resources',graphics?'正在装载战斗资源':'正在装载航海资源');
+  const downloads=config.combat?graphicsDownloads(config.combat):[];
+  const total=config.totalBytes+downloads.reduce((bytes,{pack})=>bytes+pack.bytes,0);
+  setProgress(0,total);
+  let received = 0;
+  const abort = new AbortController();
+  const add=bytes=>setProgress(received+=bytes,total);
+  let packs,binaries;
+  try {
+    [packs,binaries]=await Promise.all([
+      Promise.all(config.packs.map(pack=>readPack(pack,add,abort))),
+      Promise.all(downloads.map(({pack})=>readPack(pack,add,abort,true))),
+    ]);
+  } catch(error) {
+    abort.abort();
+    throw error;
+  }
+  const data = Object.assign({}, ...packs);
+  downloads.forEach(({apply},i)=>apply(data,binaries[i]));
+  if (data.styles) {
+    const style = document.createElement('style');
+    style.textContent = data.styles;
+    document.head.append(style);
+    delete data.styles;
+  }
+  phase('prepare',graphics?'正在布置战场':'正在展开海图');
+  const sceneReady = graphics ? waitForGraphics() : null;
+  globalThis.__haiRouteWebAssets = data;
+  try {
+    await import(new URL(config.entry,document.baseURI));
+    if (sceneReady) await sceneReady.done;
+    overlay.hidden = true;
+    document.documentElement.removeAttribute('data-hai-loading');
+    document.querySelector('main[inert]')?.removeAttribute('inert');
+    if (document.activeElement === document.body || overlay.contains(document.activeElement)) {
+      document.querySelector('#title-screen:not([hidden]) [data-act=titleNew], #panel-title')
+        ?.focus({preventScroll:true});
+    }
+  } finally {
+    sceneReady?.dispose();
+    delete globalThis.__haiRouteWebAssets;
+  }
+}
+
+void start().catch(failure);
+</script>
+</body>
+</html>

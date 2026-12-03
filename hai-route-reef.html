@@ -1,0 +1,1404 @@
+<!doctype html>
+<html data-hai-loading lang="zh-CN" data-mode="duel" data-ship="zhenhai" data-campaign="true">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海路 · 白礁海怪</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #hud { position: fixed; left: 12px; top: 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #e8e2d6;
+         text-shadow: 0 1px 2px #000a; pointer-events: none; user-select: none; }
+  #hud .help { opacity: .7; }
+  #panel { position: fixed; right: 16px; top: 14px; width: min(312px, calc(100vw - 24px)); max-height: calc(100dvh - 150px); overflow: auto;
+           padding: 0 12px 10px; border-radius: 2px;
+           background: linear-gradient(170deg,#192b39f2,#0d1822f7); border: 1px solid #d4ae6a;
+           box-shadow: inset 0 0 0 1px rgba(9,15,21,.85), inset 0 0 0 3px rgba(212,174,106,.16), 0 12px 34px rgba(3,8,14,.68);
+           color: #f3e4c3; font: 12px/1.35 "PingFang SC","Microsoft YaHei",system-ui, sans-serif; }
+  #panel.hidden { display: none; }
+  .panel-head { position: sticky; top: 0; margin: 0 -12px 8px; padding: 8px 12px; text-align: center;
+                background: linear-gradient(180deg,#203548,#132332); border-bottom: 1px solid #cfa866;
+                color: #fce8b6; font: 700 15px/1.2 "Songti SC","Noto Serif CJK SC",serif; letter-spacing: .16em; }
+  .panel-group { margin: 8px 0 4px; padding-bottom: 3px; border-bottom: 1px solid rgba(207,168,102,.32);
+                 color: #e4c282; font: 700 11.5px/1.2 "Songti SC",serif; letter-spacing: .14em; }
+  #panel label { display: grid; grid-template-columns: 1fr 108px 44px; gap: 7px; align-items: center; margin: 4px 0; color: #e8dac0; font-size: 11.5px; }
+  #panel input { width: 108px; accent-color: #e5bb6e; cursor: pointer; }
+  #panel output { text-align: right; font-variant-numeric: tabular-nums; padding: 1px 5px; background: rgba(8,14,20,.72);
+                  border: 1px solid rgba(207,168,102,.32); color: #f8e5b8; font-size: 11px; }
+  #nav { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 20px; align-items: end;
+         padding: 9px 18px; border-radius: 2px; background: linear-gradient(180deg,#182a38eb,#0d1924f2);
+         border: 1px solid #cfa866b8; box-shadow: inset 0 0 0 1px rgba(10,16,22,.85), inset 0 1px 0 rgba(255,238,196,.16), 0 8px 24px rgba(4,9,15,.58);
+         color: #f6e8ca; font: 12px/1.2 "Songti SC","Noto Serif CJK SC",Georgia,serif; letter-spacing: .05em; pointer-events: none; user-select: none; }
+  #nav b { display: block; font: 700 21px/1 Georgia, serif; font-variant-numeric: tabular-nums; color: #fff1cc; }
+  #nav small { color: #d5ba8a; text-transform: uppercase; font-size: 10px; letter-spacing: .08em; }
+  #nav .sail { width: 118px; }
+  #nav .track { height: 6px; margin-top: 7px; border-radius: 1px; background: #0c141c; border: 1px solid rgba(207,168,102,.38); overflow: hidden; }
+  #sailbar { height: 100%; width: 60%; background: linear-gradient(90deg,#c98642,#f4d48c); transition: width .06s linear; }
+  #nav .rudder { width: 88px; }
+  #nav .rudder-track { position: relative; height: 6px; margin-top: 7px; border-radius: 1px; background: #0c141c; border: 1px solid rgba(207,168,102,.38); overflow: hidden; }
+  #nav .rudder-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(244,212,140,.55); transform: translateX(-.5px); }
+  #rudderbar { position: absolute; top: 0; bottom: 0; left: 50%; width: 0%; background: linear-gradient(90deg,#7ce0c8,#f4d48c); transform-origin: left center; }
+  #nav .wind { align-self: stretch; min-width: 96px; border-left: 1px solid rgba(207,168,102,.32); padding-left: 16px; }
+  #nav .wind-read { display: flex; gap: 8px; align-items: center; }
+  #nav .wind-arrow { display: block; flex: 0 0 17px; text-align: center; color: #96d8cc;
+                      transform: rotate(var(--wind-from,0deg)); font: 18px/1 system-ui, sans-serif; }
+  #nav .wind-mode { font: 600 13px/1.8 "Songti SC",system-ui, sans-serif; white-space: nowrap; color: #f6e8ca; }
+  #nav .wind[data-mode="head"] .wind-arrow { color: #ffbd7e; }
+  #nav .wind[data-mode="calm"] .wind-arrow { opacity: .42; }
+  @media (max-width: 480px) {
+    #nav { gap: 9px; padding: 6px 9px; bottom: 10px; }
+    #nav .sail { width: 62px; }
+    #nav .rudder { width: 54px; }
+    #nav .wind { min-width: 68px; padding-left: 7px; }
+  }
+  [hidden] { display: none !important; }
+  html[data-mode="duel"] #hud .help { display: none; }
+  html[data-campaign] #hud { display: none; }
+  #duel { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: min(500px, 94vw);
+          display: grid; gap: 6px; color: #f7ebd1; font: 12px/1.35 "PingFang SC","Microsoft YaHei",system-ui, sans-serif; user-select: none; pointer-events: none; }
+  .duel-rivals { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; padding: 10px 16px;
+                 background: linear-gradient(180deg,#1a2f40eb,#0f1d2af2); border: 1px solid #d4ae6a;
+                 border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(10,16,22,.85), inset 0 0 0 3px rgba(212,174,106,.16), 0 8px 24px rgba(4,9,15,.58); }
+  .duel-middle { text-align: center; color: #f4d898; font: 700 13px/1.25 "Songti SC","Noto Serif CJK SC",Georgia,serif; letter-spacing: .16em;
+                 padding: 0 10px; border-inline: 1px solid rgba(212,174,106,.34); }
+  .duel-middle b { display: block; color: #dfd2b5; font: 700 11px/1.3 Georgia,serif; letter-spacing: .04em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .duel-team { --team: #7cd8c8; color: var(--team); }
+  .duel-team.rival { --team: #ec8b73; }
+  .duel-team header { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; gap: 8px; }
+  .duel-team header span:first-child { font-family: "Songti SC","Noto Serif CJK SC",serif; letter-spacing: .05em; color: #f7ebd1; }
+  .duel-team header span:last-child { font-family: Georgia,serif; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .duel-track { margin-top: 5px; height: 5px; background: rgba(9,16,22,.78); border: 1px solid rgba(207,168,102,.32); border-radius: 1px; overflow: hidden; }
+  .duel-track span { display: block; height: 100%; width: 100%; background: var(--team); transform-origin:left; transition: transform .16s ease-out; }
+  #duel-status, #duel-help, #duel-feedback { text-align: center; text-shadow: 0 1px 6px rgba(4,9,14,.95), 0 0 12px rgba(4,9,14,.75); }
+  #duel-status { font: 700 13px/1.3 "Songti SC",serif; letter-spacing: .06em; color: #f7e6bf; }
+  #duel-status[data-status="ready"] { color: #b5f2df; }
+  #duel-help { color: #e6d7b8; font-size: 11px; opacity: .9; }
+  #duel-feedback { color: #ffdc96; font-weight: 700; font-family: "Songti SC",serif; }
+  .duel-pin { position: fixed; left: 0; top: 0; padding: 3px 9px; color: #f9edd2; border-radius: 1px;
+              background: linear-gradient(180deg,#182a38de,#0d1822e8); border: 1px solid color-mix(in srgb, var(--team), #cfa866 45%);
+              box-shadow: 0 3px 10px rgba(4,9,15,.55);
+              font: 700 11px/1.2 "Songti SC",system-ui, sans-serif; letter-spacing: .06em; pointer-events: none; user-select: none; white-space: nowrap; }
+  .duel-pin::before { content: attr(data-marker); color: var(--team); margin-right: .36em; }
+  .duel-pin[data-edge="true"] { opacity: .82; }
+  #duel-result { position: fixed; left: 50%; bottom: 14%; transform: translateX(-50%); text-align: center; padding: 18px 32px;
+                 border-radius: 2px; border: 1px solid #d9b46e; border-top: 2px solid #f2d28c;
+                 background: linear-gradient(165deg,#1b2e3df4,#0e1923f8); box-shadow: inset 0 0 0 3px rgba(217,180,110,.16), 0 14px 44px rgba(3,8,14,.75);
+                 color: #f7ebd1; font: 15px "Songti SC",serif; }
+  #duel-result strong { display: block; margin-bottom: 6px; font-size: 26px; letter-spacing: .12em; color: #ffebb6; }
+  #duel-result button { padding: 7px 18px; margin-top: 12px; border: 1px solid #e5bd78; border-radius: 1px;
+                        background: linear-gradient(180deg,#b8743a,#7d401e); color: #fff4d6; font: 700 14px "Songti SC",serif; letter-spacing: .08em; cursor: pointer; }
+  #duel-touch{display:none}
+  html[data-campaign] #duel-assist{pointer-events:auto;justify-self:end;min-height:32px;border:1px solid #cfa866;color:#f6e8c8;background:linear-gradient(180deg,#1f3548,#122230);padding:0 1em;font:700 12px "Songti SC",serif;letter-spacing:.06em;cursor:pointer;box-shadow:0 3px 10px rgba(4,9,15,.5)}
+  html[data-campaign] #duel-assist[aria-pressed=true]{background:linear-gradient(180deg,#3d7060,#234a3f);border-color:#d8f0c8;color:#fff7dc}
+  .duel-sails{display:none}
+  html[data-rules=rigging] .duel-sails{display:block;margin:.35rem 0 0;color:#ebd3a0;font-size:10px}
+  .duel-sails .duel-track span{background:linear-gradient(90deg,#c5974e,#f2d48c)}
+  #duel-ammo{display:flex;justify-content:end;gap:.4rem;pointer-events:auto}
+  #duel-ammo button{cursor:pointer;min-height:32px;padding:0 .82em;border:1px solid #cfa866;color:#f2e4c4;background:linear-gradient(180deg,#1f3548,#122230);font:700 12px "Songti SC",serif;letter-spacing:.06em;box-shadow:0 3px 10px rgba(4,9,15,.5)}
+  #duel-ammo button[aria-pressed=true]{color:#fff5d6;background:linear-gradient(180deg,#b8743a,#7d401e);border-color:#f6d68e}
+  @media (min-width:760px){
+    html[data-campaign] #nav{left:22px;bottom:20px;transform:none}
+    html[data-campaign] #duel{top:0;left:0;right:0;bottom:0;transform:none;width:auto;display:block;pointer-events:none}
+    html[data-campaign] .duel-rivals{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 44px));grid-template-columns:1fr auto 1fr;column-gap:16px;row-gap:4px;padding:10px 18px}
+    html[data-campaign] .duel-team{--team:#86e2cd}
+    html[data-campaign] .duel-team.rival{--team:#f29278}
+    html[data-campaign] .duel-track{height:5px;border-radius:1px;background:rgba(9,16,22,.82)}
+    html[data-campaign] #duel-status{position:fixed;right:22px;bottom:122px;text-align:right;padding:4px 10px;background:linear-gradient(90deg,transparent,rgba(13,24,34,.84) 24%);border-right:2px solid #cfa866}
+    html[data-campaign] #duel-feedback{position:fixed;right:22px;bottom:156px;text-align:right}
+    html[data-campaign] #duel-feedback:empty{display:none}
+    html[data-campaign] #duel-help{position:fixed;right:22px;bottom:96px;padding:3px 9px;border:1px solid #8c764f;border-radius:3px;background:rgba(13,29,35,.92);text-align:right;font-size:11px;line-height:1.4;color:#f1e3c5;opacity:1}
+    html[data-campaign] #duel-ammo{position:fixed;right:22px;bottom:56px}
+    html[data-campaign] #duel-assist{position:fixed;right:22px;bottom:16px}
+  }
+  @media (pointer:coarse){#duel-touch:not([hidden]){display:flex;position:fixed;z-index:10;bottom:17px;right:12px;gap:6px}
+    #duel-touch button{color:#fff3cc;background:#23384be8;border:1px solid #e1bc75;padding:0 10px;height:45px;touch-action:none;user-select:none;-webkit-user-select:none;font:bold 14px system-ui;transition:transform .08s ease,background .08s ease,border-color .08s ease}
+    #duel-touch button.is-held,#duel-touch button:active{background:linear-gradient(180deg,#be793d,#7d401e);border-color:#fff0bc;transform:translateY(1.5px) scale(.96);box-shadow:0 0 12px rgba(244,196,102,.42)}
+    html[data-campaign] #duel-help{display:none}}
+  #duel-ammo button:active,#duel-assist:active,#duel-restart:active{transform:translateY(1.5px) scale(.97)}
+  .duel-rivals .duel-team{position:relative}
+  .duel-team.is-hit{animation:duel-hit-pop .28s cubic-bezier(.22,1.25,.36,1)}
+  .duel-delta{position:absolute;top:-16px;right:2px;font:700 12px/1 Georgia,serif;padding:2px 5px;border-radius:2px;background:#681f18;border:1px solid #f4b284;color:#ffeed6;pointer-events:none;animation:duel-delta-rise .8s cubic-bezier(.16,1,.3,1) forwards}
+  .duel-delta.is-sail{background:#4f3c1a;border-color:#f2d48c;color:#fff2ca}
+  #duel-status.is-ready-pop{animation:duel-ready-pop .26s cubic-bezier(.22,1.26,.36,1)}
+  #duel-feedback.is-pop{animation:duel-fb-pop .24s cubic-bezier(.22,1.24,.36,1)}
+  #duel-feedback.is-blocked{color:#ffb39a;animation:duel-fb-shake .26s cubic-bezier(.36,.07,.19,.97)}
+  #duel-flash{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0}
+  #duel-flash.is-active{animation:duel-flash-fade .34s ease-out forwards}
+  #duel-flash[data-kind="damage"]{box-shadow:inset 0 0 110px 22px rgba(188,48,34,.55)}
+  #duel-flash[data-kind="guard"]{box-shadow:inset 0 0 85px 16px rgba(96,214,182,.34)}
+  #duel-flash[data-kind="press"]{box-shadow:inset 0 0 90px 18px rgba(242,188,88,.36)}
+  #duel-flash[data-kind="claim"]{box-shadow:inset 0 0 115px 24px rgba(250,214,116,.48)}
+  @keyframes duel-hit-pop{0%{filter:brightness(1.55);transform:scale(1.04)}100%{filter:none;transform:none}}
+  @keyframes duel-delta-rise{0%{opacity:0;transform:translateY(4px) scale(.9)}20%{opacity:1;transform:translateY(-2px) scale(1.06)}100%{opacity:0;transform:translateY(-16px) scale(.96)}}
+  @keyframes duel-ready-pop{0%{transform:scale(.95);filter:brightness(1.35)}60%{transform:scale(1.05)}100%{transform:none;filter:none}}
+  @keyframes duel-fb-pop{0%{opacity:.5;transform:translateY(4px) scale(.96)}100%{opacity:1;transform:none}}
+  @keyframes duel-fb-shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-5px)}50%{transform:translateX(4px)}78%{transform:translateX(-2px)}}
+  @keyframes duel-flash-fade{0%{opacity:.95}100%{opacity:0}}
+  @media (prefers-reduced-motion: reduce){
+    #duel-touch button.is-held,#duel-touch button:active,#duel-ammo button:active,#duel-assist:active,#duel-restart:active{transform:none}
+    .duel-team.is-hit,#duel-status.is-ready-pop,#duel-feedback.is-pop,#duel-feedback.is-blocked{animation:none}
+    .duel-delta{animation:duel-delta-static .75s linear forwards}
+    #duel-flash.is-active{animation:none;opacity:.45}
+    @keyframes duel-delta-static{0%,70%{opacity:1}100%{opacity:0}}
+  }
+  @media (max-width: 800px) {
+    html[data-mode="duel"] #hud { top: auto; bottom: 2px; left: 5px; font-size: 9px; }
+    html[data-mode="duel"] #hud > div:first-child { display: none; }
+    #duel { top: 9px; }
+  }
+  #err { position: fixed; inset: 0; display: none; padding: 40px; color: #f88; font: 16px system-ui; white-space: pre-wrap; background: #000; }
+</style>
+<style>
+/* Campaign HUD shares aged brass and teal paint with the harbor. Keep the scene in the central field. */
+html[data-campaign]{--board-gold:#d4b577;--board-ink:#f5e4bf;--board-red:#e99c87;--board-jade:#a8dfcb;--board-serif:"Songti SC","Noto Serif CJK SC",serif;--board-sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+html[data-campaign] #boarding-hud{color:var(--board-ink);font-family:var(--board-sans);pointer-events:none}
+#boarding-hud *,#boarding-hud *::before,#boarding-hud *::after{box-sizing:border-box}
+:where(#boarding-hud) button{pointer-events:auto;font:inherit;cursor:pointer;color:var(--board-ink);border-radius:1px}
+#boarding-hud button:focus-visible{outline:2px solid #fff4bc;outline-offset:3px}
+#boarding-hud button:disabled{cursor:default}
+#boarding-hud kbd{font:700 10px/1 Georgia,serif;border:1px solid #cbbb8e80;padding:.18rem .34rem;color:#eaddb5;background:#232a23}
+.boarding-signal{position:fixed;left:clamp(12px,2.2vw,30px);bottom:clamp(84px,11.5vh,124px);max-width:min(480px,calc(100vw - 28px));display:grid;align-items:center;grid-template-columns:40px minmax(0,1fr) auto;gap:.68rem;border:1px solid #cfa866;border-top:2px solid #e7c67f;background:linear-gradient(100deg,#1b2f3ef2,#0f1d28f5 78%,#12232fe8);padding:.54rem .78rem .58rem .6rem;box-shadow:inset 0 0 0 2px rgba(207,168,102,.16),0 8px 26px rgba(4,9,15,.62)}
+.boarding-signal-mark{display:grid;place-items:center;height:30px;width:30px;justify-self:center;background:linear-gradient(135deg,#2a4648,#16282d);border:1px solid #d5b16f;transform:rotate(45deg);color:#f7dca0;box-shadow:inset 0 0 0 2px rgba(10,18,22,.72)}
+.boarding-signal-mark span{transform:rotate(-45deg);font:700 .98rem/1 var(--board-serif)}
+.boarding-signal-text small{display:block;font:.63rem/1.2 var(--board-sans);color:#d7bc88;letter-spacing:.1em}
+.boarding-signal-text small b{padding-left:.38rem;color:#a9d8cc;font-weight:600;letter-spacing:0}
+.boarding-signal-text strong{display:block;font:700 1.06rem/1.32 var(--board-serif);color:#fff0c4;letter-spacing:.05em}
+.boarding-signal-text p{margin:.14rem 0 0;color:#ded5bd;font:.69rem/1.35 var(--board-sans)}
+.boarding-launch{min-height:38px;padding:.38rem .72rem;border:1px solid #cfa866;background:linear-gradient(180deg,#26464f,#152a32);font:700 .76rem/1 var(--board-serif)!important;letter-spacing:.06em;white-space:nowrap}
+.boarding-launch:disabled{background:#132128;color:#939c98;opacity:.68}
+.boarding-signal[data-compact=true]{grid-template-columns:auto;bottom:clamp(54px,8vh,78px);padding:3px;border:1px solid #b89459;background:#101f29e0;box-shadow:none;animation:none!important}
+.boarding-signal[data-compact=true] :is(.boarding-signal-mark,.boarding-signal-text){display:none}
+.boarding-signal[data-compact=true] .boarding-launch{background:#182d38;color:#ead3a1;border-color:#9b7d4e;box-shadow:none}
+.boarding-signal[data-signal=ready]{border-color:#f5d58e;background:linear-gradient(100deg,#203b3ef5,#11242cf6);box-shadow:inset 0 0 0 2px rgba(245,213,142,.24),0 0 28px rgba(240,198,104,.32),0 10px 30px rgba(4,9,15,.68)}
+.boarding-signal[data-signal=ready] .boarding-launch{background:linear-gradient(180deg,#e9c576,#b78137);border-color:#fff0bc;color:#231609;box-shadow:0 0 12px rgba(245,213,142,.42)}
+html:is([data-boarding=deck],[data-boarding=capture]) :is(#duel,#duel-touch,#nav,#duel-you-pin,#duel-ai-pin,#duel-help,#duel-result){display:none!important}
+.boarding-stage{position:fixed;inset:0;background:linear-gradient(#0c182058,transparent 26%,transparent 58%,#0a131a52);animation:board-in .36s ease-out both}
+@keyframes board-in{from{opacity:0}to{opacity:1}}
+.boarding-stage::before,.boarding-stage::after{content:"";position:absolute;left:0;right:0;height:6px;background:#0d161ecc;border-bottom:1px solid #d9b46e6e}
+.boarding-stage::after{bottom:0;border-bottom:0;border-top:1px solid #d9b46e6e}
+.boarding-crest{position:absolute;top:clamp(14px,3.2vh,32px);left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));display:grid;grid-template-columns:1fr 70px 1fr;gap:14px;align-items:center}
+.battle-flag{position:relative;display:flex;justify-content:space-between;align-items:baseline;min-width:0;padding:.34rem .62rem .58rem;border:1px solid rgba(207,168,102,.46);border-bottom:3px solid rgba(132,196,178,.28);box-shadow:0 6px 18px rgba(5,10,16,.54);background:linear-gradient(90deg,#122e33ee,#10212ac8);color:#9ee8d3;text-shadow:0 1px 2px #0b161c}
+.battle-flag.adverse{background:linear-gradient(270deg,#4a1f1aee,#261414c8);border-bottom-color:rgba(235,142,118,.3);color:#f3a089}
+.battle-flag small{white-space:nowrap;font:700 .74rem/1.35 var(--board-serif);letter-spacing:.06em;color:#f5e6c5}
+.battle-flag b{font:800 1.42rem/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.battle-flag i{position:absolute;right:0;left:0;bottom:-3px;height:3px;background:currentColor;transform:scaleX(var(--morale,1));transform-origin:left;transition:transform .27s ease-out}
+.battle-flag.adverse i{transform-origin:right}
+.boarding-clock{height:58px;padding:.24rem .12rem;display:grid;text-align:center;border:1px solid #dfba74;box-shadow:inset 0 0 0 2px rgba(223,186,116,.24),0 6px 18px rgba(4,9,15,.65);background:linear-gradient(180deg,#253642,#121e27);color:#f9e0a0}
+.boarding-clock small{font:700 .62rem/1.2 var(--board-serif);letter-spacing:.14em;color:#dec48d}
+.boarding-clock b{font:800 1.48rem/1 Georgia,serif;line-height:1.05}
+.boarding-clock span{font:.56rem/1 var(--board-serif);margin-left:.08rem}
+.boarding-orders{position:absolute;bottom:clamp(16px,3.4vh,38px);width:min(620px,calc(100vw - 26px));left:50%;transform:translateX(-50%);margin:0;padding:.72rem .88rem .52rem;border:1px solid #d5b16f;border-top:2px solid #f0cf8b;background:linear-gradient(165deg,#1b2e3cf5,#0f1c26f8 68%,#0c161ff8);box-shadow:inset 0 0 0 3px rgba(213,177,111,.16),0 12px 36px rgba(3,8,14,.74)}
+.boarding-read{display:grid;grid-template-columns:2.2rem 1fr minmax(92px,118px);gap:.68rem;align-items:center}
+.boarding-insignia{display:grid;place-items:center;width:2.35rem;height:2.55rem;padding-bottom:.2rem;background:linear-gradient(180deg,#942c21,#621b14);color:#ffebb8;border:1px solid #e6c17a;clip-path:polygon(0 0,100% 0,100% 66%,50% 100%,0 66%);box-shadow:0 4px 12px rgba(4,9,14,.55);font:800 1.08rem/1 var(--board-serif)}
+.boarding-stage[data-beat=open] .boarding-insignia{background:linear-gradient(180deg,#376b59,#1e4538)}
+.boarding-stage[data-beat=flag] .boarding-insignia{background:linear-gradient(180deg,#b87228,#763e12)}
+.boarding-stage[data-beat=flag] .boarding-orders{border-color:#f4cf84;box-shadow:inset 0 0 0 3px rgba(244,207,132,.22),0 0 26px rgba(188,68,42,.28),0 12px 36px rgba(3,8,14,.74)}
+.boarding-stage:is([data-answer=guard],[data-answer=press]) .boarding-insignia{background:#346954}
+.boarding-stage[data-answer=miss] .boarding-insignia{background:#8d3124}
+@media(prefers-reduced-motion:no-preference){
+ .boarding-stage:is([data-answer=guard],[data-answer=press],[data-answer=miss]) .boarding-insignia{animation:board-contact .28s ease-out}
+}
+@keyframes board-contact{0%{transform:scale(1.22);filter:brightness(1.38)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ .boarding-stage[data-answer=miss]::before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 125px 26px #842c28bd;animation:board-stagger .38s ease-out both}
+}
+@keyframes board-stagger{0%{opacity:.9}100%{opacity:0}}
+.boarding-round{display:block;color:#dfc188;font:.66rem/1.1 var(--board-sans);letter-spacing:.12em}
+.boarding-read h2{font:800 clamp(1.28rem,2.8vw,1.98rem)/1.14 var(--board-serif);letter-spacing:.09em;margin:.12rem 0;color:#fff1c4}
+.boarding-read p{font:.73rem/1.35 var(--board-sans);color:#e2dac2;margin:.14rem 0 0}
+.boarding-window{align-self:end;margin-bottom:.18rem}
+.boarding-window small{font:.62rem var(--board-serif);letter-spacing:.16em;color:#d9c598}
+.boarding-window div{height:5px;margin-top:.2rem;background:#0b141b;border:1px solid #a98e5b}
+.boarding-window i{display:block;height:100%;background:linear-gradient(90deg,#c98c44,#fae098);transform-origin:left}
+.boarding-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-top:.62rem}
+.boarding-actions button{display:grid;grid-template-columns:auto 1fr;justify-items:center;align-items:center;column-gap:.32rem;min-height:48px;padding:.36rem .5rem;border:1px solid #c9a262;background:linear-gradient(180deg,#e4d4b2,#c5ad80);box-shadow:inset 0 1px 0 rgba(255,250,234,.55),0 3px 10px rgba(4,9,14,.45);color:#2b1c11;text-align:center}
+.boarding-actions b{font:800 1.18rem/1 var(--board-serif);letter-spacing:.1em}
+.boarding-actions small{grid-column:2;font:600 .64rem/1 var(--board-sans);color:#533b24}
+.boarding-actions kbd{grid-row:span 2;align-self:center;background:#192630;border-color:#cfa866a8;color:#f5dda2}
+.boarding-actions button[data-suggested=true]{border-color:#fff0bc;background:linear-gradient(180deg,#edc67d,#c58c42);box-shadow:0 0 18px rgba(244,196,102,.52),inset 0 1px 0 rgba(255,248,220,.58);color:#251508}
+.boarding-actions button[data-suggested=true] small{color:#35200d}
+.boarding-actions button:not(:disabled):hover{filter:brightness(1.08);border-color:#fff0bc}
+.boarding-actions button:disabled{opacity:1;background:linear-gradient(180deg,#203340,#13212c);color:#cfc4a6}
+.boarding-actions button:disabled small{color:#aba58e}
+.boarding-stage[data-answer=guard] [data-board-action=guard]:disabled,.boarding-stage[data-answer=press] [data-board-action=press]:disabled{opacity:1;background:linear-gradient(180deg,#3d705e,#214438);border-color:#e5d296}
+.boarding-orders footer{display:flex;justify-content:space-between;align-items:center;gap:.48rem;font-size:.68rem;margin-top:.38rem;color:#dfd2ac}
+.boarding-orders footer button{padding:.28rem .48rem;min-height:30px;border:1px solid #b8945988;color:#eedab4;background:#15222c;white-space:nowrap}
+.boarding-orders footer kbd{margin-right:.14rem}
+.boarding-capture{position:fixed;left:50%;bottom:4.25%;transform:translateX(-50%);width:min(520px,calc(100vw - 28px));padding:.85rem 1.05rem .92rem;text-align:center;background:linear-gradient(160deg,#1c3142f6,#0e1b27fa);border:1px solid #dfbb76;border-top:2px solid #f4d48e;box-shadow:inset 0 0 0 3px rgba(223,187,118,.18),0 0 0 100vmax rgba(6,12,18,.22),0 18px 54px rgba(3,8,14,.78);color:var(--board-ink);animation:board-in .35s ease-out}
+.boarding-result-seal{display:grid;place-items:center;width:34px;height:34px;position:absolute;top:15px;left:18px;background:linear-gradient(180deg,#922b21,#681b15);border:1px solid #e4bd78;transform:rotate(-7deg);font:800 1.14rem/1 var(--board-serif);color:#ffebb8;box-shadow:inset 0 0 0 2px rgba(42,14,10,.65)}
+.boarding-capture>small{font:.72rem var(--board-serif);letter-spacing:.18em;color:#e3c387}
+.boarding-capture h2{font:800 clamp(1.8rem,4.6vw,2.5rem)/1.12 var(--board-serif);letter-spacing:.14em;color:#ffefb8;margin:.25rem 0}
+.boarding-capture p{font:.85rem/1.55 var(--board-sans);color:#e9ddc6;margin:.34rem 0 .82rem}
+.boarding-capture>div:nth-of-type(2){display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.boarding-capture button{border:1px solid #d4ae6a;min-height:54px;padding:.44rem .5rem;color:#fff2c6;background:linear-gradient(180deg,#253e52,#142534);box-shadow:inset 0 1px 0 rgba(255,238,196,.15)}
+.boarding-capture button:hover{border-color:#f7d892;background:linear-gradient(180deg,#aa6c38,#733c1b)}
+.boarding-capture button b,.boarding-capture button small{display:block}
+.boarding-capture button b{font:700 .98rem var(--board-serif);letter-spacing:.06em}
+.boarding-capture button small{font:.72rem var(--board-sans);color:#dfd2b0;margin:.18rem 0 0}
+.boarding-capture footer{font:.68rem var(--board-sans);margin-top:.62rem;color:#cfc4a6}
+html[data-campaign][data-duel-report=open] :is(#duel,#duel-touch,#nav){display:none}
+html[data-campaign] #duel-result{box-sizing:border-box;bottom:4.25%;width:min(420px,calc(100vw - 28px));padding:.88rem 1.25rem .98rem;border:1px solid #dfb974;border-top:2px solid #f4d48e;border-radius:1px;background:linear-gradient(160deg,#1c3142f6,#0e1b27fa);box-shadow:inset 0 0 0 3px rgba(223,185,116,.18),0 16px 48px rgba(3,8,14,.76);color:#f7e4b6;font-family:var(--board-serif)}
+.duel-report-seal,.duel-report-kicker,#duel-result-tally{display:none}
+html[data-campaign] .duel-report-seal{display:grid;place-items:center;position:absolute;left:18px;top:16px;width:34px;height:34px;transform:rotate(-7deg);background:linear-gradient(180deg,#922b21,#681b15);border:1px solid #e4bd78;color:#ffebb8;font-size:1.1rem;box-shadow:inset 0 0 0 2px rgba(42,14,10,.65)}
+html[data-campaign] .duel-report-kicker{display:block;color:#e0c287;font-size:.68rem;letter-spacing:.18em}
+html[data-campaign] #duel-result-title{font-size:1.72rem;color:#ffefb8;letter-spacing:.14em;margin:.2rem 0}
+html[data-campaign] :is(#duel-result-detail,#duel-result-tally){display:block;color:#e6dac0;font-size:.78rem;line-height:1.55;font-family:var(--board-sans)}
+html[data-campaign] #duel-result-tally{margin:.28rem .02rem;color:#d6c499}
+html[data-campaign] #duel-restart{margin-top:.55rem;padding:.38rem .95rem;border:1px solid #e6be78;border-radius:1px;background:linear-gradient(180deg,#b8743a,#7d401e);color:#fff4d6;font:700 .88rem var(--board-serif);letter-spacing:.08em}
+@media (max-width:759px){
+ html[data-campaign] :is(#duel-you-name,#duel-ai-name){display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .boarding-signal{left:10px;right:10px;bottom:66px;max-width:none;gap:.42rem;grid-template-columns:28px minmax(0,1fr) auto;padding:.4rem .49rem}
+ .boarding-signal-mark{width:23px;height:23px}
+ .boarding-signal-mark span{font-size:.77rem}
+ .boarding-signal-text strong{font-size:.95rem}
+ .boarding-signal-text p{font-size:.61rem}
+ .boarding-launch{min-height:42px;padding:.3rem .43rem}
+ .boarding-crest{top:13px;width:calc(100vw - 22px);grid-template-columns:1fr 49px 1fr;gap:7px}
+ .battle-flag{padding:.29rem 0 .42rem}
+ .battle-flag small{font-size:.58rem}
+ .battle-flag b{font-size:1.1rem}
+ .boarding-clock{height:44px}
+ .boarding-clock b{font-size:1.2rem}
+ .boarding-orders{bottom:13px;padding:.51rem .5rem .36rem;width:calc(100vw - 18px)}
+ .boarding-read{grid-template-columns:1.65rem 1fr 66px;gap:.42rem}
+ .boarding-insignia{width:1.65rem;height:1.65rem}
+ .boarding-actions button{min-height:46px;padding:.25rem .32rem}
+ .boarding-orders footer button{min-height:36px}
+}
+@media (pointer:coarse){
+ .duel-keyhint{display:none}
+ html[data-campaign] #nav{left:10px;right:auto;top:auto;bottom:65px;transform:none;padding:4px 8px;gap:8px;font-size:10px;opacity:.92}
+ html[data-campaign] #nav b{font-size:13px}
+ html[data-campaign] #nav .wind{display:none}
+ html[data-campaign] #nav .sail{width:46px}
+ html[data-campaign] #nav .rudder{width:46px}
+ html[data-campaign] #duel-touch:not([hidden]){left:10px;right:10px;bottom:11px;justify-content:center}
+ #boarding-hud kbd{display:none}
+ .boarding-actions button{grid-template-columns:1fr}
+ .boarding-actions small{grid-column:1}
+}
+.boarding-actions button:active:not(:disabled),.boarding-actions button.is-pressed,.boarding-launch:active:not(:disabled),.boarding-capture button:active:not(:disabled),.boarding-orders footer button:active:not(:disabled){
+ transform:translateY(1.5px) scale(.97);
+ filter:brightness(1.16);
+}
+.battle-flag.is-morale-hit{animation:board-flag-hit .3s cubic-bezier(.22,1.25,.36,1)}
+.boarding-delta{
+ position:absolute;top:-16px;right:8px;padding:1px 6px;border-radius:2px;
+ background:#6d2119;border:1px solid #f4b486;color:#ffeed4;
+ font:700 12px/1.2 Georgia,serif;pointer-events:none;
+ animation:board-delta-rise .82s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes board-flag-hit{0%{filter:brightness(1.45);transform:scale(1.03)}100%{filter:none;transform:none}}
+@keyframes board-delta-rise{0%{opacity:0;transform:translateY(4px) scale(.9)}20%{opacity:1;transform:translateY(-2px) scale(1.06)}100%{opacity:0;transform:translateY(-16px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){
+ .boarding-stage,.boarding-capture{animation:none}
+ .battle-flag i{transition:none}
+ .battle-flag.is-morale-hit{animation:none}
+ .boarding-actions button:active:not(:disabled),.boarding-actions button.is-pressed,.boarding-launch:active:not(:disabled),.boarding-capture button:active:not(:disabled),.boarding-orders footer button:active:not(:disabled){transform:none}
+ .boarding-delta{animation:board-delta-static .75s linear forwards}
+ @keyframes board-delta-static{0%,72%{opacity:1}100%{opacity:0}}
+}
+html[data-campaign] .duel-loadout{font:.65rem/1.2 "Songti SC",serif;color:#e9d195;background:#283b30;border:1px solid #8d946055;padding:.17rem .31rem;letter-spacing:0;white-space:nowrap}
+@media (max-width:759px){html[data-campaign] .duel-loadout{display:inline-block;margin-top:.11rem}}
+@media (min-width:760px){
+ .boarding-signal[data-signal=ready]{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:122px;min-width:365px;
+  padding:.65rem .95rem .67rem .7rem;border:1px solid #e7cb7f;
+  animation:board-light 1s ease-out both;
+ }
+ .boarding-signal[data-signal=ready] .boarding-launch{min-height:43px;font-size:.79rem!important}
+}
+@keyframes board-light{0%{box-shadow:0 0 4px #b7e18230}45%{box-shadow:0 0 29px #d8c78f84}100%{box-shadow:0 0 22px #b7e18237}}
+@media (prefers-reduced-motion:reduce){.boarding-signal[data-signal=ready]{animation:none}}
+
+@media (pointer:coarse) and (max-width:759px){
+ html[data-campaign] #duel{width:calc(100% - 20px);box-sizing:border-box;grid-template-columns:minmax(0,1fr)}
+ html[data-campaign] .duel-rivals{box-sizing:border-box;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;padding:8px}
+ html[data-campaign] .duel-team header span:first-child{font-size:11px;letter-spacing:0}
+ html[data-campaign] .duel-middle{padding:0 5px;letter-spacing:0;white-space:nowrap}
+ html[data-campaign] .boarding-signal{bottom:112px}
+}
+
+/* Turn-based encounter is a separate 2D screen. No rendered actors sit behind it. */
+html:is([data-boarding=deck],[data-boarding=capture]) #c{visibility:hidden}
+html[data-boarding=capture] body{background:radial-gradient(ellipse at 50% 43%,#27333b,#0b141b 72%)}
+.boarding-turn-screen{
+ z-index:8;display:grid;grid-template-rows:auto minmax(14rem,1fr) auto;gap:clamp(.65rem,2vh,1.4rem);justify-items:center;align-content:center;
+ padding:clamp(.8rem,3vh,2.3rem) clamp(.65rem,3vw,2.5rem);
+ pointer-events:auto;overflow:auto;
+ background:radial-gradient(ellipse at 50% 20%,#263845 0%,#151f29 48%,#0a1119 88%);
+}
+.boarding-turn-screen[hidden]{display:none}
+.boarding-turn-screen::before,.boarding-turn-screen::after{pointer-events:none;position:fixed;z-index:-1}
+.boarding-turn-screen::before{
+ inset:0;height:auto;opacity:.42;border:none;background:
+ repeating-linear-gradient(115deg,transparent 0px,transparent 78px,#ac926023 79px,transparent 80px),
+ repeating-linear-gradient(25deg,transparent 0px,transparent 78px,#ac926023 79px,transparent 80px);
+}
+.boarding-turn-screen::after{inset:7px;height:auto;border:1px solid #c7a06350;background:none}
+.turn-heading{text-align:center;color:#f2db9f;align-self:center}
+.turn-heading>p,.turn-heading>small{display:block;color:#d3b583;margin:.14rem;font:.70rem/1.35 var(--board-sans);letter-spacing:.27em}
+.turn-heading h1{font:800 clamp(2.1rem,6vw,4.1rem)/1.05 var(--board-serif);margin:.2em .1em .15em;letter-spacing:.13em}
+.turn-heading h1:focus{outline:none}
+.turn-field{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(10.5rem,1.32fr) minmax(0,1fr);gap:1rem;align-items:center;
+ width:min(890px,100%);min-height:0;padding:clamp(.9rem,3vh,2rem);
+ border:1px solid #c4a26788;background:radial-gradient(ellipse at 0% 55%,#21525326,transparent 58%),radial-gradient(ellipse at 100% 55%,#67373245,transparent 58%),#101b24ed;
+ box-shadow:inset 0 0 0 3px #af93602a,0 24px 58px #0207106e;
+}
+.turn-token{
+ --banner:#164347;display:grid;justify-items:center;gap:.23rem;min-width:0;text-align:center;color:#e8d4a1;
+}
+.turn-token.adverse{--banner:#6a2f2b}
+.turn-token svg{width:clamp(2.7rem,12vw,8.9rem);max-height:29vh;filter:drop-shadow(0 8px 12px #02060dd9)}
+.turn-token>span{font:.62rem/1 var(--board-sans);letter-spacing:.16em}
+.turn-token>b{font:700 clamp(1.03rem,2.8vw,1.9rem)/1.25 var(--board-serif)}
+.turn-token .battle-flag{width:100%;max-width:180px;margin:.3rem 0 0;gap:.22rem}
+.turn-center{text-align:center;min-width:0;line-height:1.4}
+.turn-center .boarding-round{font-size:.70rem;letter-spacing:.11em}
+.turn-divider{display:block;margin:clamp(.2rem,2vh,1rem) 0;color:#dbb778;font:1.8rem/1 var(--board-serif);text-shadow:0 0 12px #e3bf7087}
+.turn-cue{font:800 clamp(1.15rem,3.5vw,2.3rem)/1.2 var(--board-serif);margin:.15rem 0 .25rem;color:#ffedba;letter-spacing:.06em}
+.turn-detail{margin:.3rem 0;color:#e4d8bd;font:clamp(.68rem,1.7vw,.95rem)/1.42 var(--board-sans)}
+.turn-exchange{white-space:normal;margin:.75rem 0 0;color:#edce83;font:700 clamp(.62rem,1.5vw,.92rem)/1.3 var(--board-sans)}
+.turn-orders{width:min(790px,100%);align-self:center}
+.turn-orders footer{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-top:.7rem;color:#d8c7a3;font-size:.7rem}
+.turn-orders footer button{background:#182734;min-height:32px;padding:.3rem .55rem;border:1px solid #baa16f90}
+.turn-orders footer kbd{margin-right:.25rem}
+.turn-orders .boarding-actions{margin-top:0}
+.turn-orders .boarding-actions button{min-height:54px}
+.boarding-turn-screen[data-beat=flag] .turn-field{border-color:#f2cf87;box-shadow:inset 0 0 0 3px #c4994f4d,0 0 35px #b4843d5c}
+.boarding-turn-screen[data-beat=resolve] .turn-token svg{animation:turn-token-hit .58s ease}
+.boarding-turn-screen[data-beat=resolve] .turn-divider{animation:turn-parry .58s ease}
+@keyframes turn-token-hit{44%{transform:translateX(5px) scale(.96);filter:drop-shadow(0 0 18px #f1cca18c) brightness(1.4)}}
+@keyframes turn-parry{44%{transform:rotate(45deg) scale(1.35);opacity:.65}}
+.boarding-capture{z-index:9}
+@media(max-width:590px){
+ .boarding-turn-screen{grid-template-rows:auto minmax(14rem,1fr) auto;align-content:start;padding:.7rem .55rem;gap:.7rem}
+ .turn-heading h1{font-size:2.2rem}
+ .turn-field{grid-template-columns:minmax(0,1fr) minmax(6rem,1.18fr) minmax(0,1fr);gap:.35rem;padding:.6rem}
+ .turn-token svg{width:clamp(2.5rem,15vw,4.35rem)}
+ .turn-token>span{font-size:.55rem;letter-spacing:.02em}
+ .turn-token .battle-flag{padding:.24rem .27rem .3rem}
+ .turn-orders .boarding-actions button{min-height:46px}
+ .turn-orders .boarding-actions b{font-size:1rem}
+ .turn-orders .boarding-actions small{font-size:.54rem;line-height:1.15}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .boarding-turn-screen{padding:.4rem .8rem;grid-template-rows:auto minmax(8rem,1fr) auto;gap:.4rem;align-content:start}
+ .turn-heading>p,.turn-heading>small{font-size:.6rem}
+ .turn-heading h1{font-size:1.65rem;margin:.14rem}
+ .turn-field{padding:.45rem .8rem}
+ .turn-token svg{max-height:19vh}
+ .turn-orders .boarding-actions button{min-height:37px}
+ .turn-orders footer{margin-top:.25rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .boarding-turn-screen[data-beat=resolve] .turn-token svg,.boarding-turn-screen[data-beat=resolve] .turn-divider{animation:none}
+}
+
+.turn-portrait{
+ position:relative;width:min(100%,13.5rem);aspect-ratio:1;margin:0 0 .3rem;overflow:hidden;isolation:isolate;
+ border:1px solid #bca36a;outline:1px solid #bea9803c;outline-offset:3px;
+ box-shadow:0 9px 24px #03080e;
+}
+.turn-portrait img{display:block;width:100%;height:125%;object-fit:cover;object-position:center top}
+.turn-portrait:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 53%,#101a27a0)}
+.turn-portrait svg{z-index:1;position:absolute;bottom:.28rem;right:.3rem;width:clamp(2rem,4vw,3.4rem);max-height:45%}
+.turn-center{position:relative}
+.turn-impact{pointer-events:none;position:absolute;inset:10% -20%;opacity:0;background:
+ linear-gradient(145deg,#ffc88300 46%,#ffd39a 50%,#ffca7c33 52%,#ffc37d00 55%),
+ linear-gradient(35deg,#ffc88300 46%,#e0faec 50%,#9affa333 52%,#ffc37d00 55%);
+ filter:drop-shadow(0 0 4px #ffa94f);mix-blend-mode:screen}
+.boarding-turn-screen[data-beat=resolve] .turn-portrait{animation:turn-deflect .56s ease}
+.boarding-turn-screen[data-beat=resolve][data-answer=press] .turn-token.friendly .turn-portrait{animation:turn-counter .52s ease}
+.boarding-turn-screen[data-beat=resolve] .turn-impact{animation:turn-swipe .48s ease-out}
+@keyframes turn-deflect{25%{transform:translateX(-3px)}45%{transform:translateX(2px);filter:brightness(1.18)}}
+@keyframes turn-counter{32%{transform:translateX(10px) rotate(-1.5deg);filter:brightness(1.15)}}
+@keyframes turn-swipe{22%{opacity:.8;transform:scale(.54)}54%{opacity:.15;transform:scale(1.1)}}
+html[data-boarding=capture] .boarding-turn-screen{filter:brightness(.40);pointer-events:none}
+html[data-boarding=capture] .boarding-capture{top:50%;bottom:auto;transform:translate(-50%,-50%)}
+.boarding-capture [data-board-restart]{display:block;margin:.55rem auto 0;min-height:44px}
+.duel-tools{display:contents}
+.duel-touch-help,#duel-dragon{display:none}
+html[data-mode=duel] #c{touch-action:none}
+@media(pointer:coarse){
+  .duel-key-help{display:none}
+  .duel-touch-help{display:inline}
+  html[data-mode=duel] #duel-touch:not([hidden]){
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    width:min(36rem,calc(100% - 1rem));
+    left:50%;right:auto;bottom:max(.42rem,env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    gap:.28rem;
+  }
+  #duel-touch button{min-width:0;min-height:44px;height:auto;padding:0 .15rem;font-size:.82rem;white-space:nowrap}
+  #duel-touch [data-key=Space]{
+    background:linear-gradient(180deg,#a76837,#67361e);
+    border-color:#f6d58d;
+    font-weight:800;
+  }
+  html[data-mode=duel] #nav{left:.55rem;right:auto;top:auto;bottom:max(3.75rem,calc(env(safe-area-inset-bottom) + 3.4rem));transform:none;padding:4px 8px;gap:8px;font-size:10px;opacity:.92}
+  html[data-campaign] #duel{
+    position:fixed;display:grid;grid-template-columns:minmax(0,1fr);gap:.24rem;top:.43rem;bottom:auto;left:50%;right:auto;
+    width:min(500px,calc(100% - 1rem));transform:translateX(-50%);
+  }
+  html[data-campaign] .duel-rivals{position:static;transform:none;width:auto;gap:.3rem;padding:.37rem .48rem}
+  html[data-campaign] :is(#duel-status,#duel-feedback,#duel-help){position:static;text-align:center;padding:0;border:0;background:none}
+  html[data-campaign] #duel-help{display:block;font-size:.64rem}
+  #duel-feedback:empty{display:none}
+  .duel-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.23rem;pointer-events:none}
+  html[data-campaign] :is(#duel-ammo,#duel-assist){position:static}
+  html[data-campaign] :is(#duel-ammo button,#duel-assist,#duel-dragon){min-height:44px;padding:0 .48rem}
+  #duel-dragon:not([hidden]){
+    display:block;pointer-events:auto;border:1px solid #cfa866;color:#f2e4c4;background:linear-gradient(180deg,#1f3548,#122230);
+    font:700 .75rem "Songti SC",serif;
+  }
+  .boarding-launch,.turn-orders footer button,#duel-restart{min-height:44px}
+  html[data-campaign] .boarding-signal:is([data-compact=true],[data-signal=ready]){bottom:7.1rem}
+}
+@media(pointer:coarse) and (max-height:430px){
+  html[data-campaign] #duel-help{display:none}
+  html[data-campaign] .boarding-signal[data-signal=ready]{position:fixed;left:auto;right:.7rem;transform:none;min-width:0;max-width:43vw;bottom:3.75rem}
+  html[data-campaign] .boarding-signal[data-signal=ready]:not([data-compact=true]){grid-template-columns:auto}
+  html[data-campaign] .boarding-signal[data-signal=ready] :is(.boarding-signal-text,.boarding-signal-mark){display:none}
+}
+@media(max-width:590px){
+ .turn-portrait{max-width:6.25rem}
+ .turn-portrait svg{width:1.9rem}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .turn-portrait{max-width:7rem}
+ .turn-portrait svg{max-height:45%}
+}
+@media(prefers-reduced-motion:reduce){
+ .boarding-turn-screen[data-beat=resolve] .turn-portrait,
+ .boarding-turn-screen[data-beat=resolve][data-answer=press] .turn-token.friendly .turn-portrait,
+ .boarding-turn-screen[data-beat=resolve] .turn-impact{animation:none}
+}
+
+/* Unified Ming-Dynasty Encounter HUD & Character Portrait Dialogue UI for 《海路》
+   Single unified dialogue dimensions across ALL 9 scenes. */
+
+/* ==========================================================================
+   0. MING CORNER FRETWORK (回纹) SVG SHARED STYLE
+   ========================================================================== */
+.hai-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 3;
+  color: #d8b16a;
+  opacity: 0.92;
+}
+.hai-corner.is-tl { top: 6px; left: 6px; }
+.hai-corner.is-tr { top: 6px; right: 6px; transform: scaleX(-1); }
+.hai-corner.is-bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.hai-corner.is-br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
+
+.is-enemy > .hai-corner,
+.hai-dialogue-shell.is-enemy .hai-corner { color: #c97852; }
+.is-storm > .hai-corner,
+.hai-dialogue-shell.is-storm .hai-corner { color: #9cb8cc; }
+
+/* ==========================================================================
+   1. TOP ENCOUNTER HUD (01, 02, 08, 09)
+   ========================================================================== */
+.hai-encounter-hud {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 12px 28px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(12, 28, 38, 0.95) 0%, rgba(7, 16, 24, 0.98) 100%);
+  border: 1.5px solid #d8b16a;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 3px rgba(6, 13, 19, 0.86),
+    inset 0 0 0 4px rgba(216, 177, 106, 0.38),
+    inset 0 1px 0 rgba(255, 235, 180, 0.22);
+  color: #f7ebd0;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: haiHudIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.hai-encounter-hud[hidden] { display: none !important; }
+
+/* Variant widths */
+.hai-encounter-hud.is-encounter { min-width: 740px; }
+.hai-encounter-hud.is-duel-header {
+  min-width: 660px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 30px 14px;
+}
+.hai-encounter-hud.is-storm-watch { min-width: 600px; }
+.hai-encounter-hud.is-storm-fire { min-width: 620px; }
+
+.hai-encounter-hud.is-enemy {
+  border-color: #c97852;
+  background: linear-gradient(180deg, rgba(24, 17, 21, 0.95) 0%, rgba(13, 10, 15, 0.98) 100%);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.66),
+    inset 0 0 0 3px rgba(12, 8, 11, 0.86),
+    inset 0 0 0 4px rgba(201, 120, 82, 0.38),
+    inset 0 1px 0 rgba(255, 210, 175, 0.18),
+    0 0 24px rgba(180, 54, 40, 0.22);
+}
+
+.hai-encounter-hud.is-storm {
+  border-color: #9cb8cc;
+  background: linear-gradient(180deg, rgba(13, 27, 42, 0.95) 0%, rgba(7, 16, 28, 0.98) 100%);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.66),
+    inset 0 0 0 3px rgba(6, 14, 24, 0.86),
+    inset 0 0 0 4px rgba(156, 184, 204, 0.36),
+    inset 0 1px 0 rgba(210, 236, 255, 0.2),
+    0 0 24px rgba(72, 136, 188, 0.22);
+}
+
+.hai-encounter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #b23026 0%, #781a14 100%);
+  color: #fff4dd;
+  border: 1px solid rgba(246, 194, 132, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 192, 0.3), 0 2px 10px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+}
+.hai-encounter-badge[hidden] { display: none !important; }
+.hai-encounter-badge.is-storm {
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(36, 76, 110, 0.95) 0%, rgba(20, 48, 74, 0.96) 100%);
+  border-color: rgba(164, 214, 246, 0.62);
+  color: #edf6ff;
+}
+.hai-encounter-badge .warn-tri {
+  font-size: 12.5px;
+  line-height: 1;
+  color: #ffd98a;
+}
+.hai-encounter-badge.is-storm .warn-tri {
+  color: #a8dcff;
+}
+
+.hai-encounter-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 240px;
+}
+.hai-encounter-hud.is-storm-fire .hai-encounter-center {
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  min-width: 200px;
+}
+
+.hai-encounter-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fff3d6;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.78);
+  line-height: 1.2;
+}
+.hai-encounter-hud.is-duel-header .hai-encounter-title {
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  color: #f6e0b0;
+}
+.hai-encounter-hud.is-storm-watch .hai-encounter-title {
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  color: #edf6ff;
+}
+.hai-encounter-title:empty { display: none; }
+
+.hai-encounter-title .vs {
+  display: inline-block;
+  margin: 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #e4be70;
+  letter-spacing: 0.06em;
+}
+.hai-encounter-title .rival-txt {
+  color: #f4a48a;
+}
+
+/* Dual / Single Hull Bars inside Top HUD */
+.hai-encounter-bars {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.hai-encounter-bars[hidden] { display: none !important; }
+
+.hai-hud-bar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.hai-hud-bar-stack.is-right {
+  align-items: flex-end;
+}
+.hai-hud-bar-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f4e4bf;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.hai-hud-bar-label.is-enemy { color: #f49c82; }
+
+.hai-hud-bar {
+  position: relative;
+  width: 100%;
+  min-width: 110px;
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(5, 11, 17, 0.92);
+  border: 1px solid rgba(216, 177, 106, 0.56);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.72);
+}
+.hai-encounter-hud.is-storm .hai-hud-bar {
+  border-color: rgba(156, 184, 204, 0.52);
+}
+.hai-encounter-hud.is-storm-watch .hai-hud-bar {
+  height: 7px;
+}
+.hai-encounter-hud.is-storm-fire .hai-hud-bar {
+  height: 8px;
+  min-width: 210px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.75), 0 0 8px rgba(232, 188, 96, 0.2);
+}
+.hai-hud-bar > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(180deg, #86e5ca 0%, #3d9e89 65%, #2b7565 100%);
+  box-shadow: 0 0 8px rgba(102, 212, 184, 0.42);
+  transition: width 0.25s ease;
+}
+.hai-hud-bar.is-enemy > i {
+  background: linear-gradient(180deg, #f07660 0%, #c0382a 65%, #8e2318 100%);
+  box-shadow: 0 0 8px rgba(224, 86, 68, 0.45);
+}
+.hai-hud-bar.is-storm > i {
+  background: linear-gradient(180deg, #f5da94 0%, #d4a44a 58%, #a67828 100%);
+  box-shadow: 0 0 10px rgba(236, 194, 106, 0.48);
+}
+
+.hai-hud-swords {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  color: #e4be70;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+.hai-hud-bar-sep {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: #d8b16a;
+  opacity: 0.9;
+}
+
+.hai-encounter-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(244, 228, 192, 0.94);
+  padding-left: 18px;
+  border-left: 1px solid rgba(216, 177, 106, 0.4);
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+.hai-encounter-meta[hidden] { display: none !important; }
+.hai-encounter-hud.is-storm .hai-encounter-meta {
+  border-left-color: rgba(156, 184, 204, 0.42);
+  color: #deeffd;
+}
+.hai-compass-icon {
+  width: 18px;
+  height: 18px;
+  color: #e4be70;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   2. BOTTOM CHARACTER PORTRAIT + DIALOGUE BOX (100% UNIFIED DIMENSIONS!)
+   ========================================================================== */
+.hai-dialogue-stage {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  padding: 0 44px;
+  pointer-events: none;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+}
+.hai-dialogue-stage[hidden] { display: none !important; }
+
+/* Port UI vertical clearance (clears bottom command-board nav) + soft bottom backdrop scrim */
+.hai-dialogue-stage.is-port {
+  bottom: 60px;
+}
+.hai-dialogue-stage.is-port::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 48px;
+  height: 210px;
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 12, 17, 0.68) 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Identical unified shell width & 16px breathing gap across ALL 9 scenes */
+.hai-dialogue-shell {
+  position: relative;
+  width: min(1140px, calc(100vw - 88px));
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  pointer-events: auto;
+  animation: haiDlgUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hai-dialogue-shell.is-right {
+  flex-direction: row-reverse;
+}
+
+/* Jewel-like Double-Rim Portrait Frame: IDENTICAL 132x162px across ALL 9 scenes */
+.hai-dialogue-portrait {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 132px;
+  width: 132px;
+  height: 162px;
+  padding: 3px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  background: #071218;
+  border: 1.5px solid #d8b16a;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.68);
+}
+.hai-dialogue-portrait.is-enemy {
+  border-color: #c97852;
+  background: #130b0e;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(196, 66, 46, 0.32);
+}
+.hai-dialogue-portrait.is-storm {
+  border-color: #9cb8cc;
+  background: #07111c;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 16px rgba(112, 172, 218, 0.26);
+}
+
+.hai-dialogue-portrait-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(242, 211, 140, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 204, 0.36);
+  box-sizing: border-box;
+  --accent: #e7c57a;
+}
+.hai-dialogue-portrait.is-enemy .hai-dialogue-portrait-inner {
+  border-color: rgba(235, 144, 114, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 212, 182, 0.32);
+  --accent: #d9875e;
+}
+.hai-dialogue-portrait.is-storm .hai-dialogue-portrait-inner {
+  border-color: rgba(176, 212, 238, 0.48);
+  box-shadow: inset 0 1px 0 rgba(224, 244, 255, 0.34);
+  --accent: #b6d6ec;
+}
+
+.hai-dialogue-portrait-inner::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / 5px 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 1.5px 5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 5px 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 1.5px 5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 5px 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 1.5px 5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 5px 1.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 1.5px 5px no-repeat;
+  opacity: 0.92;
+}
+
+.hai-dialogue-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+.hai-dialogue-portrait-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 16px rgba(4, 10, 16, 0.58);
+  background: linear-gradient(180deg, transparent 62%, rgba(5, 12, 18, 0.68) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Main Ink-Lacquer Double-Border Dialogue Box: IDENTICAL 138px height across ALL 9 scenes */
+.hai-dialogue-box {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  height: 138px;
+  min-height: 138px;
+  padding: 28px 34px 18px 32px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(12, 28, 38, 0.98) 0%, rgba(7, 16, 24, 0.99) 100%);
+  border: 1.5px solid #d8b16a;
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.84),
+    inset 0 0 0 3px rgba(6, 13, 19, 0.92),
+    inset 0 0 0 4px rgba(216, 177, 106, 0.4),
+    inset 0 1px 0 rgba(255, 235, 180, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Enemy crimson-gold variant */
+.hai-dialogue-shell.is-enemy .hai-dialogue-box {
+  background: linear-gradient(180deg, rgba(24, 16, 20, 0.98) 0%, rgba(13, 10, 15, 0.99) 100%);
+  border-color: #c97852;
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.84),
+    0 0 24px rgba(176, 52, 38, 0.22),
+    inset 0 0 0 3px rgba(12, 8, 11, 0.92),
+    inset 0 0 0 4px rgba(201, 120, 82, 0.42),
+    inset 0 1px 0 rgba(255, 208, 178, 0.2);
+}
+
+/* Storm-silver variant */
+.hai-dialogue-shell.is-storm .hai-dialogue-box {
+  background: linear-gradient(180deg, rgba(12, 26, 40, 0.98) 0%, rgba(7, 16, 27, 0.99) 100%);
+  border-color: #9cb8cc;
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.84),
+    0 0 22px rgba(76, 142, 192, 0.2),
+    inset 0 0 0 3px rgba(6, 14, 24, 0.92),
+    inset 0 0 0 4px rgba(156, 184, 204, 0.38),
+    inset 0 1px 0 rgba(210, 236, 255, 0.22);
+}
+
+/* Symmetric Hexagonal Brass Nameplate straddling the top border (true 6-sided metallic rim) */
+.hai-dialogue-nameplate-wrap {
+  position: absolute;
+  top: -16px;
+  left: 28px;
+  z-index: 4;
+  height: 32px;
+  padding: 2px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #fff0be 0%, #e0b760 52%, #a87b2d 100%);
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.62));
+}
+.hai-dialogue-shell.is-enemy .hai-dialogue-nameplate-wrap {
+  background: linear-gradient(180deg, #f5c194 0%, #d48354 52%, #8e4124 100%);
+}
+.hai-dialogue-shell.is-storm .hai-dialogue-nameplate-wrap {
+  background: linear-gradient(180deg, #e4f4ff 0%, #a2c8e2 52%, #5b84a4 100%);
+}
+
+.hai-dialogue-nameplate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 24px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #edd18c 0%, #c89a48 54%, #a17429 100%);
+  clip-path: polygon(10.5px 0%, calc(100% - 10.5px) 0%, 100% 50%, calc(100% - 10.5px) 100%, 10.5px 100%, 0% 50%);
+}
+.hai-dialogue-shell.is-enemy .hai-dialogue-nameplate {
+  background: linear-gradient(180deg, #a22d22 0%, #681712 100%);
+}
+.hai-dialogue-shell.is-storm .hai-dialogue-nameplate {
+  background: linear-gradient(180deg, #345c7d 0%, #1d3952 100%);
+}
+
+.hai-dialogue-speaker {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1208;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+.hai-dialogue-shell.is-enemy .hai-dialogue-speaker {
+  color: #fff3dc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+.hai-dialogue-shell.is-storm .hai-dialogue-speaker {
+  color: #edf6ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.hai-dialogue-role {
+  font-size: 11.5px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(26, 18, 8, 0.3);
+  color: rgba(26, 18, 8, 0.8);
+  letter-spacing: 0.06em;
+}
+.hai-dialogue-shell.is-enemy .hai-dialogue-role,
+.hai-dialogue-shell.is-storm .hai-dialogue-role {
+  border-left-color: rgba(255, 240, 216, 0.38);
+  color: rgba(255, 245, 228, 0.88);
+}
+.hai-dialogue-role[hidden] { display: none !important; }
+
+.hai-dialogue-step {
+  position: absolute;
+  top: 10px;
+  right: 24px;
+  font-family: Georgia, serif;
+  font-size: 11.5px;
+  color: rgba(226, 206, 166, 0.55);
+  letter-spacing: 0.08em;
+}
+.hai-dialogue-step:empty { display: none; }
+
+/* Dialogue Body: lifted editorial text + pointed hexagonal CTA bottom-right */
+.hai-dialogue-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex: 1;
+  gap: 24px;
+}
+
+.hai-dialogue-text {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #fdf4df;
+  letter-spacing: 0.03em;
+  margin: 4px 0 0;
+  align-self: flex-start;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.hai-dialogue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: flex-end;
+  flex-shrink: 0;
+}
+
+/* Pointed Hexagonal Brass Lozenge CTA Button (true 6-sided metallic rim) */
+.hai-dialogue-next-wrap {
+  display: inline-flex;
+  height: 38px;
+  padding: 2px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #fff3c6 0%, #e2b85f 52%, #a6782a 100%);
+  clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0% 50%);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.56));
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.hai-dialogue-shell.is-enemy .hai-dialogue-next-wrap {
+  background: linear-gradient(180deg, #f7c79a 0%, #d48655 52%, #8e4425 100%);
+}
+.hai-dialogue-shell.is-storm .hai-dialogue-next-wrap {
+  background: linear-gradient(180deg, #e8f5ff 0%, #a8cde6 52%, #5e86a6 100%);
+}
+.hai-dialogue-next-wrap.is-ember {
+  background: linear-gradient(180deg, #fff4c8 0%, #eab95c 52%, #b07a24 100%);
+  filter: drop-shadow(0 0 12px rgba(242, 190, 88, 0.55)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.56));
+}
+.hai-dialogue-next-wrap:hover {
+  filter: brightness(1.08) drop-shadow(0 0 12px rgba(240, 195, 102, 0.52));
+}
+.hai-dialogue-next-wrap:active {
+  transform: scale(0.96);
+}
+
+.hai-dialogue-next {
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  height: 100%;
+  padding: 0 28px;
+  background: linear-gradient(180deg, #efd593 0%, #c99b49 54%, #9e7127 100%);
+  color: #1a1208;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  clip-path: polygon(11.5px 0%, calc(100% - 11.5px) 0%, 100% 50%, calc(100% - 11.5px) 100%, 11.5px 100%, 0% 50%);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hai-dialogue-next:focus-visible {
+  outline: none;
+  filter: brightness(1.12);
+}
+
+/* Hide overlapping 3D combat/tutorial overlays while encounter dialogue is active */
+html.hai-dialogue-active #duel,
+html.hai-dialogue-active #duel-you-pin,
+html.hai-dialogue-active #duel-ai-pin,
+html.hai-dialogue-active #nav,
+html.hai-dialogue-active #hud,
+html.hai-dialogue-active #reef-encounter {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.hai-dialogue-active :is(#duel-touch,.boarding-signal){
+  visibility:hidden;
+  pointer-events:none;
+}
+
+/* A playable encounter needs a reachable continue button at phone widths. */
+@media(pointer:coarse){
+  html[data-campaign] .hai-encounter-hud{
+    width:min(100% - 1rem,35rem);min-width:0;gap:.36rem;padding:.42rem .72rem;top:.43rem;
+  }
+  html[data-campaign] .hai-encounter-center{min-width:0;gap:.28rem}
+  html[data-campaign] .hai-encounter-title{font-size:.93rem;white-space:normal;text-align:center}
+  html[data-campaign] .hai-hud-bar{min-width:0}
+  html[data-campaign] .hai-encounter-badge{padding:.18rem .42rem;font-size:.68rem}
+  html[data-campaign] .hai-encounter-meta{padding-left:.36rem;font-size:.68rem}
+  html[data-campaign] .hai-dialogue-stage{bottom:max(.72rem,env(safe-area-inset-bottom));padding:0 .55rem}
+  html[data-campaign] .hai-dialogue-shell{width:min(100%,35rem);gap:.45rem}
+  html[data-campaign] .hai-dialogue-portrait{flex:0 0 3.8rem;width:3.8rem;height:4.85rem}
+  html[data-campaign] .hai-dialogue-box{min-width:0;height:auto;min-height:0;padding:1.24rem .65rem .42rem}
+  html[data-campaign] .hai-dialogue-body{gap:.35rem;align-items:center}
+  html[data-campaign] .hai-dialogue-text{font-size:1.02rem;line-height:1.4;min-width:0}
+  html[data-campaign] .hai-dialogue-nameplate-wrap{left:.5rem;top:-.78rem;height:1.55rem}
+  html[data-campaign] .hai-dialogue-speaker{font-size:.77rem}
+  html[data-campaign] .hai-dialogue-nameplate{padding-inline:.87rem}
+  html[data-campaign] .hai-dialogue-step{right:.68rem;top:.57rem;font-size:.65rem}
+  html[data-campaign] .hai-dialogue-next-wrap{height:48px}
+  html[data-campaign] .hai-dialogue-next{font-size:.81rem;padding-inline:.86rem}
+}
+@media(pointer:coarse) and (max-width:510px){
+  html[data-campaign] .hai-encounter-meta{display:none}
+  html[data-campaign] .hai-dialogue-body{flex-direction:column;align-items:stretch}
+}
+
+@keyframes haiHudIn {
+  from { opacity: 0; transform: translate(-50%, -10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes haiDlgUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Silent harbor and sea-contact conversations stay in their existing play surfaces. */
+.port-scene:has(.port-voices-side){
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:.65rem;
+}
+.port-voices-side{
+  display:grid;
+  gap:.55rem;
+  align-content:start;
+  justify-items:end;
+  min-width:0;
+}
+.spoken-card{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:start;
+  gap:.65rem;
+  color:#f4e5c8;
+  text-align:left;
+  min-width:0;
+}
+.spoken-card.is-harbor{
+  width:min(100%,35rem);
+  padding:.64rem .72rem;
+  border:1px solid #caa664;
+  background:linear-gradient(128deg,#234044f4,#14252cf7 74%);
+  box-shadow:inset 0 0 0 2px #0005,0 8px 17px #101a1b69;
+}
+.spoken-portrait{
+  display:block;
+  width:clamp(3.1rem,7.5vw,5rem);
+  height:auto;
+  aspect-ratio:4/5;
+  object-fit:cover;
+  object-position:center 39%;
+  background:#152a30;
+  border:1px solid #caa664;
+}
+.spoken-body{min-width:0}
+.spoken-body header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .45rem}
+.spoken-body strong{font:700 1rem/1.35 var(--title);color:#ffe5ad}
+.spoken-body small{font-size:.72rem;line-height:1.35;color:#dbc597}
+.spoken-card .spoken-body p{margin:.26rem 0 0;color:#fff0d1;line-height:1.5;font-size:.88rem;overflow-wrap:anywhere}
+.spoken-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.46rem}
+.spoken-actions button{min-height:44px;min-width:64px;font-size:.8rem;padding:.22rem .66rem}
+.spoken-card.is-pirate{
+  margin:.43rem 0 0;
+  padding:.43rem;
+  gap:.5rem;
+  border-top:1px solid #d8b37577;
+  background:#14273099;
+}
+.is-pirate .spoken-portrait{width:2.95rem}
+.is-pirate .spoken-body strong{font-size:.93rem}
+.is-pirate .spoken-body p{font-size:.81rem}
+#sea-contact:has(.spoken-card){
+  max-height:min(70dvh,calc(100dvh - 8.5rem));
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+@media(max-width:640px){
+  .port-scene:has(.port-voices-side){grid-template-columns:minmax(0,1fr)}
+  .port-voices-side{justify-items:stretch}
+  .spoken-card.is-harbor{padding:.5rem;gap:.47rem}
+  .spoken-card .spoken-body p{font-size:.83rem}
+}
+@media(max-width:640px) and (min-height:471px){
+  #sea-contact:has(.spoken-card){left:.5rem;right:.5rem;top:auto;bottom:4.9rem;width:auto;transform:none}
+}
+
+</style>
+<style>#reef-encounter{position:fixed;inset:0;z-index:7;pointer-events:none;color:#f2e2b6;font-family:"Songti SC",serif}
+.reef-panel,.reef-controls{position:absolute;left:clamp(1rem,4vw,4.5rem)}
+.reef-panel{top:clamp(1rem,5.2vh,4rem);padding:.9rem 1.2rem .75rem;background:linear-gradient(110deg,#101e20ee,#12252dd6);border:1px solid #bba16399;border-top:2px solid #ddbc7b;box-shadow:0 8px 30px #08141965}
+.reef-panel strong,.reef-panel output,.reef-panel p{display:block}
+.reef-panel strong{color:#d3b675;font-size:.9rem;letter-spacing:.25em}
+.reef-panel output{font-size:clamp(1.4rem,2.7vw,2.55rem);margin-top:.18em}
+.reef-panel p{font-size:clamp(.9rem,1.45vw,1.2rem);margin:.4em 0 0;color:#ead8b2}
+.reef-controls{bottom:clamp(1rem,5.2vh,4rem);display:flex;flex-wrap:wrap;gap:.55rem;pointer-events:auto}
+.reef-controls button,.reef-controls a{background:#102831e8;color:#f2e2b6;border:1px solid #e3bf76;font:600 1.05rem "Songti SC",serif;padding:.5rem .95rem;border-radius:2px;text-decoration:none;touch-action:none;user-select:none}
+.reef-controls button:active,.reef-controls button.is-held,.reef-controls a:hover{background:#40616b}
+
+.reef-storm{position:fixed;inset:0;z-index:2;pointer-events:none}
+.reef-storm canvas,.reef-storm svg{position:absolute;inset:0;width:100%;height:100%}
+.reef-storm svg{opacity:0;fill:none;stroke:#e7f5ff;stroke-width:.64;filter:drop-shadow(0 0 6px #a8c9ff)}
+.reef-storm .reef-bolt-halo{stroke:#89b6ff;stroke-width:3;opacity:.35}
+#reef-encounter.reef-cleared .reef-panel,#reef-encounter.reef-cleared .reef-controls{display:none}
+#reef-encounter[data-result="win"] .reef-panel{border-color:#a6c2a4}
+.reef-controls [data-reef-fire]:not(:disabled){background:#795034;color:#fff1c9;box-shadow:0 0 15px #f0c98c61}
+.reef-controls [data-reef-fire]:disabled{color:#aab4b7;border-color:#849eaa99;box-shadow:none}
+.reef-controls kbd{margin-inline-start:.45em;color:#f0d4a1;font-size:.72em}
+#reef-encounter[data-screen="film"]{display:none!important}
+.reef-storm-film{
+ background:
+ radial-gradient(ellipse at 52% 68%,transparent 33%,#0c25354d 80%,#08162484),
+ linear-gradient(180deg,#07142330,transparent 38%);
+}
+.reef-storm-film svg{stroke-width:.72;filter:drop-shadow(0 0 5px #b6d7ff) drop-shadow(0 0 14px #648fc9)}
+.reef-battle-hp{display:flex;gap:1rem;margin-top:.55rem;font-size:.8rem;color:#f4e0b3}
+.reef-battle-hp label{display:grid;gap:.2rem;flex:1}
+.reef-battle-hp meter{width:100%;height:.8rem}
+.reef-ink-veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 35% 55%,#20172580 0%,#1f172640 36%,transparent 72%);opacity:0}
+@media(max-width:450px){#reef-encounter[data-guardian] .reef-controls{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}#reef-encounter[data-guardian] .reef-controls button{font-size:.75rem}}
+@media(pointer:coarse){
+ .reef-controls kbd{display:none}
+ .reef-controls{left:max(.5rem,env(safe-area-inset-left));right:max(.5rem,env(safe-area-inset-right));bottom:max(.5rem,env(safe-area-inset-bottom));gap:.3rem}
+ .reef-controls :is(button,a){min-height:44px;box-sizing:border-box;padding:.3rem .58rem}
+ #reef-encounter[data-guardian] .reef-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,34rem);max-width:calc(100% - 1rem)}
+ #reef-encounter[data-guardian] .reef-controls button{min-width:0;padding-inline:.14rem;font-size:.76rem;white-space:nowrap}
+ #reef-encounter[data-guardian][data-result] .reef-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style><link rel="modulepreload" href="./assets/reef.7dfd838f10146380.mjs">
+<style>
+/* Critical styles only. This sheet must not depend on any downloaded game asset. */
+html[data-hai-loading],html[data-hai-loading] body{margin:0;overflow:hidden;background:#102935}
+.hai-loading[hidden],.hai-loading [hidden]{display:none!important}
+.hai-loading{
+  --wake:#82c0b1;--ivory:#f3dfb2;--brass:#c2995c;--water:#102935;--ink:#0a1b23;
+  position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;
+  box-sizing:border-box;padding:clamp(.7rem,4vw,2rem);color:var(--ivory);
+  background:radial-gradient(ellipse at 62% 22%,#214b50 0,transparent 62%),
+    repeating-linear-gradient(0deg,#b0ded010 0 1px,transparent 1px 3rem),
+    repeating-linear-gradient(90deg,#b0ded00d 0 1px,transparent 1px 3rem),var(--water);
+  font:15px/1.45 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+.hai-loading *{box-sizing:border-box}
+.hai-loading-card{
+  display:grid;grid-template-columns:minmax(7rem,11rem) minmax(0,1fr);
+  align-items:center;gap:clamp(1.15rem,4vw,2.6rem);width:min(100%,40rem);
+  padding:clamp(1.1rem,4vw,2.65rem);border:1px solid var(--brass);
+  background:#0a2029f0;box-shadow:inset 0 0 0 4px #c2995c24,0 1.2rem 4rem #06151bb0;
+}
+.hai-loading-dial{display:block;width:100%;height:auto;color:var(--brass)}
+.hai-loading-heading{margin:0;color:var(--ivory);font:750 clamp(1.72rem,5.5vw,2.85rem)/1.16 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.09em}
+.hai-loading-phase{margin:.66rem 0 .55rem;min-height:1.45em;color:#d3dcd0}
+.hai-loading-trackline{display:flex;align-items:center;gap:.62rem}
+.hai-loading-track{
+  appearance:none;width:100%;height:.65rem;border:1px solid #c2995c80;
+  border-radius:0;overflow:hidden;background:#122e39;color:var(--wake);
+}
+.hai-loading-track::-webkit-progress-bar{background:#122e39}
+.hai-loading-track::-webkit-progress-value{background:var(--wake)}
+.hai-loading-track::-moz-progress-bar{background:var(--wake)}
+.hai-loading-track:not([value]){background:#25474d}
+.hai-loading-count{min-width:3.05em;text-align:right;color:var(--ivory);font-variant-numeric:tabular-nums}
+.hai-loading-note{margin:.65rem 0 0;color:#aebfba;font-size:.78rem}
+.hai-loading-retry{
+  appearance:none;display:inline-flex;min-height:44px;align-items:center;margin-top:.75rem;
+  padding:.38rem .85rem;color:var(--ivory);background:#253942;border:1px solid var(--brass);
+  font:inherit;text-decoration:none;cursor:pointer;
+}
+.hai-loading-retry:focus-visible{outline:2px solid var(--wake);outline-offset:3px}
+@media(max-width:480px) and (min-height:420px){
+  .hai-loading-card{grid-template-columns:1fr;gap:.75rem;text-align:center;padding:1.1rem}
+  .hai-loading-dial{width:min(32vw,6rem);margin:auto}
+}
+@media(max-height:390px){
+  .hai-loading-card{grid-template-columns:minmax(4.1rem,6rem) minmax(0,1fr);padding:.78rem;gap:.7rem}
+  .hai-loading-heading{font-size:1.5rem}
+  .hai-loading-phase{margin:.38rem 0}
+}
+
+</style>
+</head>
+<body>
+<section id="hai-loading" class="hai-loading" aria-labelledby="hai-loading-heading">
+    <div class="hai-loading-card"><svg viewBox="0 0 144 144" class="hai-loading-dial" aria-hidden="true" fill="none">
+  <circle cx="72" cy="72" r="59" stroke="currentColor" opacity=".6"/><circle cx="72" cy="72" r="51" stroke="currentColor" stroke-dasharray="1 6"/>
+  <path d="M72 9v13m0 100v13M9 72h13m100 0h13M28 28l9 9m70 70 9 9m0-88-9 9m-70 70-9 9" stroke="currentColor"/>
+  <path d="m72 26 8 38 38 8-38 8-8 38-8-38-38-8 38-8z" fill="#c2995c" fill-opacity=".15" stroke="currentColor"/>
+  <path d="m72 30 8 50-8-8-8 8z" fill="#e9c88e"/><path d="m72 114-8-34 8-8 8 8z" fill="#82c0b1"/><circle cx="72" cy="72" r="4" fill="#0a2029" stroke="currentColor"/>
+  </svg><div>
+      <h1 class="hai-loading-heading" id="hai-loading-heading">海怪来袭</h1>
+      <p class="hai-loading-phase" role="status" data-hai-load-status>正在准备《海路》</p>
+      <div class="hai-loading-trackline"><progress class="hai-loading-track" max="100" aria-label="资源下载进度"></progress><span class="hai-loading-count" aria-hidden="true" data-hai-load-count>—</span></div>
+      <p class="hai-loading-note" data-hai-load-note>首次加载需要下载游戏资源。</p>
+      <a class="hai-loading-retry" data-hai-load-retry href="" hidden>重新加载</a>
+      <noscript><p>请启用 JavaScript 后重新加载。</p></noscript>
+    </div></div>
+  </section>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div><strong>明代福船</strong> · 试航 V2</div>
+  <div id="fps">正在启动 WebGPU…</div>
+  <div class="help">W / S 收放帆 · A / D 转舵 · V 切视角 · G 风暴 · F 自由镜头 · H 设置<br>按住右键转动镜头 · 滚轮缩放</div>
+</div>
+<div id="nav" aria-label="航行仪表">
+  <div><small>航速 · 节</small><b class="spd">0.0</b></div>
+  <div><small>航向</small><b class="hdg">000°</b></div>
+  <div class="rudder"><small>舵角</small><div class="rudder-track"><span class="rudder-mid" aria-hidden="true"></span><i id="rudderbar"></i></div></div>
+  <div class="sail"><small>帆量</small><div class="track"><div id="sailbar"></div></div></div>
+  <div class="wind" data-mode="calm"><small>船上感到的来风</small><div class="wind-read"><span class="wind-arrow" aria-hidden="true">↑</span><span class="wind-mode">微风</span></div></div>
+</div>
+<div id="duel-flash" aria-hidden="true"></div>
+<div id="duel" hidden aria-label="对战仪表">
+  <div class="duel-rivals">
+    <div class="duel-team"><header><span id="duel-you-name">青旗 · 你</span><span id="duel-you-hp">80</span></header><div class="duel-track" aria-hidden="true"><span id="duel-you-bar"></span></div><div class="duel-sails"><header><span>帆装</span><span id="duel-you-sail">100%</span></header><div class="duel-track" aria-hidden="true"><span id="duel-you-sail-bar"></span></div></div></div>
+    <div class="duel-middle" id="duel-title">福船对决<b id="duel-range">—</b></div>
+    <div class="duel-team rival"><header><span id="duel-ai-name">赤旗 · 对手</span><span id="duel-ai-hp">80</span></header><div class="duel-track" aria-hidden="true"><span id="duel-ai-bar"></span></div><div class="duel-sails"><header><span>帆装</span><span id="duel-ai-sail">100%</span></header><div class="duel-track" aria-hidden="true"><span id="duel-ai-sail-bar"></span></div></div></div>
+  </div>
+  <div id="duel-status">瞭望敌船</div>
+  <div id="duel-help"><span class="duel-key-help">W / S 收放帆 · A / D 转舵 · Space 齐射 · V 切视角 · F 自由镜头</span><span class="duel-touch-help">长按转舵、收放帆 · 拖动海面转视角</span></div>
+  <div id="duel-feedback" role="status"></div>
+  <div class="duel-tools">
+    <div id="duel-ammo" hidden aria-label="试验炮组"><button type="button" data-mode="hull" aria-pressed="true"><span class="duel-keyhint">1 </span>破舷</button><button type="button" data-mode="sail" aria-pressed="false"><span class="duel-keyhint">2 </span>制帆</button></div>
+    <button type="button" id="duel-assist" aria-pressed="false" hidden>委任炮击</button>
+    <button type="button" id="duel-dragon" hidden>龙息</button>
+  </div>
+</div>
+<div id="duel-you-pin" class="duel-pin duel-team" hidden aria-hidden="true" data-marker="◆">青旗</div>
+<div id="duel-ai-pin" class="duel-pin duel-team rival" hidden aria-hidden="true" data-marker="◆">赤旗</div>
+<div id="duel-result" hidden>
+  <div class="duel-report-seal" aria-hidden="true">捷</div>
+  <small class="duel-report-kicker">东海 · 炮战战报</small>
+  <strong id="duel-result-title" role="status"></strong>
+  <div id="duel-result-detail"></div>
+  <div id="duel-result-tally"></div>
+  <button id="duel-restart" type="button">再来一局 <span class="duel-keyhint">· R</span></button>
+</div>
+<div id="duel-touch" hidden aria-label="船只操控">
+  <button type="button" data-key="KeyA">左舵</button><button type="button" data-key="KeyD">右舵</button><button type="button" data-key="KeyS">收帆</button><button type="button" data-key="KeyW">扬帆</button>
+  <button type="button" data-duel-camera aria-label="切换视角，当前视角：追尾">视角</button><button type="button" data-key="Space">齐射</button>
+</div>
+<div id="panel" class="hidden"></div>
+<div id="err"></div>
+<!--
+MIT License
+
+Copyright (c) 2026 Maksymilian Dendura
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<script type="application/json" id="hai-load-manifest">{"scene":"reef","entry":"./assets/reef.7dfd838f10146380.mjs","packs":[{"url":"./assets/combat-hulls.ca3c1134793d9df1.json","bytes":1318},{"url":"./assets/combat-crew.85bf937c37b1d9f9.json","bytes":1018},{"url":"./assets/reef-guardians.e2c128b0d5538754.json","bytes":47}],"totalBytes":2383,"combat":{"base":{"url":"./assets/ship-base.96737a300b38cd81.bin.gz","bytes":386168,"encoding":"gzip","decodedBytes":1313120},"fleet":{"sampan":{"url":"./assets/hull-sampan.56f52624044632c7.bin.gz","bytes":255099,"encoding":"gzip","decodedBytes":742628},"outrigger":{"url":"./assets/hull-outrigger.ae94f78230b1a56a.bin.gz","bytes":217354,"encoding":"gzip","decodedBytes":632468},"caravel":{"url":"./assets/hull-caravel.7a9560c64286c1e8.bin.gz","bytes":492229,"encoding":"gzip","decodedBytes":1576264},"dhow":{"url":"./assets/hull-dhow.5d163cb4907c18f4.bin.gz","bytes":361576,"encoding":"gzip","decodedBytes":1063804},"ice-ketch":{"url":"./assets/hull-ice-ketch.c142ece2de1d2963.bin.gz","bytes":398247,"encoding":"gzip","decodedBytes":1163540},"galleon":{"url":"./assets/hull-galleon.2cd4245f795de886.bin.gz","bytes":951366,"encoding":"gzip","decodedBytes":3254036},"fluyt":{"url":"./assets/hull-fluyt.7996d9a086f70e36.bin.gz","bytes":634535,"encoding":"gzip","decodedBytes":1829164},"atakebune":{"url":"./assets/hull-atakebune.8480d3b090521197.bin.gz","bytes":656407,"encoding":"gzip","decodedBytes":2111440},"jong":{"url":"./assets/hull-jong.62c4722bc4e74cb0.bin.gz","bytes":833194,"encoding":"gzip","decodedBytes":2449972},"carrack":{"url":"./assets/hull-carrack.790e914e8420057c.bin.gz","bytes":978654,"encoding":"gzip","decodedBytes":3238384},"sand-junk":{"url":"./assets/hull-sand-junk.17fb6b8050e9cee4.bin.gz","bytes":839487,"encoding":"gzip","decodedBytes":2486924},"zhenhai":null},"finishes":{"timber":{"mime":"image/webp","pack":{"url":"./assets/finish-timber.d9381dcb714ba948.bin","bytes":289774}},"linen":{"mime":"image/webp","pack":{"url":"./assets/finish-linen.02f1acd4321e3315.bin","bytes":876700}},"livery":{"mime":"image/webp","pack":{"url":"./assets/finish-livery.9ccbc458d1667b08.bin","bytes":2272096}},"deck":{"mime":"image/webp","pack":{"url":"./assets/finish-deck.59a848718c40c2e7.bin","bytes":387850}}},"zhenhai":{"ornaments":{"url":"./assets/zhenhai-ornaments.edc4572c744163fa.bin.gz","bytes":3559290,"encoding":"gzip","decodedBytes":8520364},"skin":{"url":"./assets/zhenhai-appearance.e09bcd42a2b05aac.bin.gz","bytes":387490,"encoding":"gzip","decodedBytes":1310240},"hem":{"url":"./assets/zhenhai-hem.c9df5cf5278ed9da.bin","bytes":8601},"albedo":{"url":"./assets/zhenhai-carving.2397d42ed12bf2a1.bin","bytes":960655}},"raiders":{"shoal-scouts":{"kind":"pirate","name":"浅礁快船","formation":"单船","ships":[{"hull":"sampan","name":"沙舢板","rig":"batten","scale":0.58,"hp":48,"cannon":"rapid","role":"快船"}],"bounty":62},"black-mast":{"kind":"pirate","name":"黑桅掠夺队","formation":"双翼","ships":[{"hull":"sand-junk","name":"沙船","rig":"batten","scale":0.94,"hp":60,"cannon":"standard","role":"主舰"},{"hull":"sampan","name":"舢板","rig":"batten","scale":0.5,"hp":22,"cannon":"rapid","role":"护航"},{"hull":"sampan","name":"舢板","rig":"batten","scale":0.5,"hp":22,"cannon":"rapid","role":"护航"}],"bounty":116},"dust-sails":{"kind":"pirate","name":"尘帆海盗","formation":"并行","ships":[{"hull":"dhow","name":"快达乌","rig":"lateen","scale":0.84,"hp":58,"cannon":"rapid","role":"主舰"},{"hull":"dhow","name":"达乌","rig":"lateen","scale":0.79,"hp":44,"cannon":"rapid","role":"护航"}],"bounty":96},"cape-cutters":{"kind":"pirate","name":"岬口劫船","formation":"纵列","ships":[{"hull":"galleon","name":"盖伦","rig":"square","scale":1.03,"hp":70,"cannon":"heavy","role":"主舰"},{"hull":"caravel","name":"卡拉维尔","rig":"lateen","scale":0.62,"hp":30,"cannon":"rapid","role":"护航"}],"bounty":110},"red-corsairs":{"kind":"pirate","name":"赤礁私掠队","formation":"双翼","ships":[{"hull":"galleon","name":"盖伦","rig":"square","scale":1.03,"hp":70,"cannon":"heavy","role":"主舰"},{"hull":"caravel","name":"卡拉维尔","rig":"lateen","scale":0.62,"hp":30,"cannon":"rapid","role":"护航"},{"hull":"caravel","name":"卡拉维尔","rig":"lateen","scale":0.62,"hp":30,"cannon":"rapid","role":"护航"}],"bounty":126},"west-cutters":{"kind":"pirate","name":"晚潮劫船","formation":"并行","ships":[{"hull":"caravel","name":"卡拉维尔","rig":"lateen","scale":0.62,"hp":30,"cannon":"rapid","role":"护航"},{"hull":"caravel","name":"卡拉维尔","rig":"lateen","scale":0.62,"hp":30,"cannon":"rapid","role":"护航"}],"bounty":88}},"guardians":{"shark":{"mesh":{"url":"./assets/guardian-shark.003a943b71aaee76.rsm.gz","bytes":1847957,"encoding":"gzip","decodedBytes":3242748},"color":{"url":"./assets/guardian-shark-color.c690404f0e5c567d.bin","bytes":243170}},"eel":{"mesh":{"url":"./assets/guardian-eel.e91f13ee7e2d143a.rsm.gz","bytes":288205,"encoding":"gzip","decodedBytes":662012},"color":{"url":"./assets/guardian-eel-color.295e781ad7a13953.bin","bytes":35358}},"octopus":{"mesh":{"url":"./assets/guardian-octopus.d4e4f26516d164fa.rsm.gz","bytes":1700644,"encoding":"gzip","decodedBytes":3817132},"color":{"url":"./assets/guardian-octopus-color.432a74b3c65fcc4c.bin","bytes":1290}},"squid":{"mesh":{"url":"./assets/guardian-squid.5b1ac18390ee5f3c.rsm.gz","bytes":461810,"encoding":"gzip","decodedBytes":934492},"color":{"url":"./assets/guardian-squid-color.d2b1ad66ada5d941.bin","bytes":73478}}}}}</script>
+  <script type="module">import("./assets/hai-loader.ec7dc70d11961404.mjs").catch(error=>{
+    console.error(error);
+    document.querySelector('[data-hai-load-status]').textContent='游戏资源未能加载。请检查网络后重试。';
+    document.querySelector('.hai-loading-trackline').hidden=true;
+    document.querySelector('[data-hai-load-note]').hidden=true;
+    const retry=document.querySelector('[data-hai-load-retry]');
+    retry.href=location.href;
+    retry.hidden=false;
+  });</script>
+</body>
+</html>
